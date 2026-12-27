@@ -6,7 +6,7 @@ const api = require('./api');
 const { demoMatch } = require('./demo');
 
 const APP_ID = 'local.cricket.island'; // the same as build.appId in package.json
-const LINUX = process.platform === 'linux';
+const LINUX = process.platform === 'linux', WAYLAND = LINUX && !!process.env.WAYLAND_DISPLAY, GNOME = LINUX && /gnome/i.test(process.env.XDG_CURRENT_DESKTOP);
 const PROFILE = process.env.ISLAND_PROFILE || (process.argv.includes('--dev') ? path.join(app.getAppPath(), '.dev-profile') : ''); // for testing: separate settings, no shortcuts
 const WIN = { width: 420, height: 520 };
 const SOURCES = { auto: 'Automatic (fastest first)', espn: 'ESPN only', sportscore: 'SportScore only' };
@@ -38,12 +38,19 @@ function place() {
 
 // The window is bigger than the island, so clicks outside the visible glass must reach the app behind it.
 // Linux: cut the window to the island (plus room for its shadow). The page then reports the pointer itself, because
-// under Wayland the pointer's position is unknown while it is over other apps.
+// under Wayland the pointer's position is unknown while it is over other apps. KDE doesn't even say that the pointer
+// has left: the page only notices it in the strip around the card. So that strip is wider while the card is open, and
+// the card also closes after 8 seconds without movement.
 function cutToIsland() {
-  const pad = 14, x = Math.max(0, Math.floor(rect.x - pad)), y = Math.max(0, Math.floor(rect.y - pad));
+  const pad = hovering ? 40 : 14, x = Math.max(0, Math.floor(rect.x - pad)), y = Math.max(0, Math.floor(rect.y - pad));
   win.setShape([{ x, y, width: Math.min(WIN.width, Math.ceil(rect.x + rect.width + pad)) - x, height: Math.min(WIN.height, Math.ceil(rect.y + rect.height + pad)) - y }]);
 }
-function setHover(on) { if (hovering !== on && !hidden) { hovering = on; send({ type: 'hover', on }); } }
+let stillTimer;
+function setHover(on) {
+  clearTimeout(stillTimer);
+  if (on && WAYLAND && !GNOME) stillTimer = setTimeout(() => setHover(false), 8000);
+  if (hovering !== on && !hidden) { hovering = on; cutToIsland(); send({ type: 'hover', on }); }
+}
 // Windows: follow the pointer and let clicks through whenever it is outside the island.
 function watchMouse() {
   if (hidden || !win || win.isDestroyed()) return;
@@ -200,7 +207,7 @@ function setStartAtLogin(on) {
   } catch (e) { console.error(e.message); }
 }
 let menu;
-const keys = k => LINUX && process.env.WAYLAND_DISPLAY && /gnome/i.test(process.env.XDG_CURRENT_DESKTOP) ? undefined : k; // GNOME on Wayland doesn't pass shortcuts on from other apps, so don't list them there
+const keys = k => WAYLAND && GNOME ? undefined : k; // GNOME on Wayland doesn't pass shortcuts on from other apps, so don't list them there
 // Linux: the same menu on the island itself, because some desktops have no tray. Under Wayland a click on another app
 // doesn't reach the menu, and the pointer seems to stand still there, so close the menu after 8 still seconds.
 function popMenu() {
@@ -260,7 +267,7 @@ if (app.isPackaged) app.setAppUserModelId(APP_ID); // also names the startup ent
 if (PROFILE) app.setPath('userData', PROFILE);
 // Wayland doesn't let an app place its own window or keep it on top, so on Linux the island runs through XWayland.
 // Electron decides this before it reads this file, so start once more with the setting.
-const restart = LINUX && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.argv.some(a => a.startsWith('--ozone-platform'));
+const restart = WAYLAND && process.env.DISPLAY && !process.argv.some(a => a.startsWith('--ozone-platform'));
 if (restart) { require('child_process').spawn(process.env.APPIMAGE || process.execPath, [...process.argv.slice(1), '--ozone-platform=x11'], { detached: true, stdio: 'inherit' }).unref(); app.exit(0); }
 else if (!app.requestSingleInstanceLock()) app.quit();
 else {

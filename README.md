@@ -54,6 +54,7 @@ Some things differ on Linux:
 
 - The island has a solid look. Live glass blur is only on Windows.
 - On GNOME with Wayland, the usual desktop on Ubuntu and Fedora, the keyboard shortcuts don't work while you are in another app. Use the tray ball, or right-click the island.
+- On KDE with Wayland, the score card closes after 8 seconds without pointer movement. Move the pointer over the island to open it again.
 - GNOME shows the tray ball only with the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/), which Ubuntu already has. Without it, right-click the island. If you have hidden the island, open Cricket Island again to bring it back.
 - It doesn't start by itself until you turn on **Start when I log in** in the menu.
 - With display scaling such as 125%, the island can look a little soft on Wayland.
