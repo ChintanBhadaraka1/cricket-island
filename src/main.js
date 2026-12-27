@@ -208,7 +208,7 @@ function buildMenu() {
     { label: hidden ? 'Show island' : 'Hide island', accelerator: 'Ctrl+Alt+I', click: toggleHidden },
     { label: 'Score source', submenu: Object.entries(SOURCES).map(([id, label]) => ({ label, type: 'radio', checked: cfg.source === id, click: () => setSource(id) })) },
     { label: 'Position', submenu: Object.entries(POSITIONS).map(([id, label]) => ({ label, type: 'radio', checked: cfg.position === id, click: () => { cfg.position = id; saveCfg(); place(); } })) },
-    { label: 'Theme', submenu: [['system', 'Same as Windows'], ['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => ({ label, type: 'radio', checked: cfg.theme === id, click: () => { cfg.theme = id; saveCfg(); nativeTheme.themeSource = id; sendTheme(); } })) },
+    { label: 'Theme', submenu: [['system', LINUX ? 'Same as the system' : 'Same as Windows'], ['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => ({ label, type: 'radio', checked: cfg.theme === id, click: () => { cfg.theme = id; saveCfg(); nativeTheme.themeSource = id; sendTheme(); } })) },
     { label: 'Live glass blur (island stays out of screenshots)', type: 'checkbox', visible: !LINUX, checked: cfg.glass && canBlur, enabled: canBlur, click: i => { cfg.glass = i.checked; saveCfg(); applyGlass(); } },
     { label: 'Refresh now', click: refresh },
     { label: 'Play demo', click: startDemo },
