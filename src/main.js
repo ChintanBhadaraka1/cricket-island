@@ -200,12 +200,20 @@ function setStartAtLogin(on) {
   } catch (e) { console.error(e.message); }
 }
 let menu;
+const keys = k => LINUX && process.env.WAYLAND_DISPLAY ? undefined : k; // under Wayland, shortcuts don't reach the island from other apps, so don't list them
+// Linux: the same menu on the island itself, because some desktops have no tray. Under Wayland a click on another app
+// doesn't reach the menu, and the pointer seems to stand still there, so close the menu after 8 still seconds.
+function popMenu() {
+  const open = menu; let last = '', still = 0;
+  const watch = setInterval(() => { const p = screen.getCursorScreenPoint(), at = `${p.x},${p.y}`; still = at === last ? still + 1 : 0; last = at; if (still >= 8) open.closePopup(win); }, 1000);
+  open.popup({ window: win, callback: () => clearInterval(watch) });
+}
 function buildMenu() {
   if (!win) return;
   menu = Menu.buildFromTemplate([
     { label: 'Choose match', click: openPicker },
-    { label: paused ? 'Resume' : 'Pause', accelerator: 'Ctrl+Alt+P', click: () => setPaused(!paused) },
-    { label: hidden ? 'Show island' : 'Hide island', accelerator: 'Ctrl+Alt+I', click: toggleHidden },
+    { label: paused ? 'Resume' : 'Pause', accelerator: keys('Ctrl+Alt+P'), click: () => setPaused(!paused) },
+    { label: hidden ? 'Show island' : 'Hide island', accelerator: keys('Ctrl+Alt+I'), click: toggleHidden },
     { label: 'Score source', submenu: Object.entries(SOURCES).map(([id, label]) => ({ label, type: 'radio', checked: cfg.source === id, click: () => setSource(id) })) },
     { label: 'Position', submenu: Object.entries(POSITIONS).map(([id, label]) => ({ label, type: 'radio', checked: cfg.position === id, click: () => { cfg.position = id; saveCfg(); place(); } })) },
     { label: 'Theme', submenu: [['system', LINUX ? 'Same as the system' : 'Same as Windows'], ['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => ({ label, type: 'radio', checked: cfg.theme === id, click: () => { cfg.theme = id; saveCfg(); nativeTheme.themeSource = id; sendTheme(); } })) },
@@ -272,7 +280,7 @@ else {
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     if (!LINUX) win.setIgnoreMouseEvents(true);
-    else win.webContents.on('context-menu', () => menu && menu.popup({ window: win })); // some Linux desktops have no tray
+    else win.webContents.on('context-menu', () => menu && popMenu());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.session.setPermissionRequestHandler((wc, permission, done) => done(permission === 'display-capture' && wc === win.webContents));
