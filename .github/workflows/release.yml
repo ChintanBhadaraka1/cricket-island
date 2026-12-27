@@ -1,0 +1,33 @@
+name: Release
+# Push a tag such as v1.2.0 to publish that version
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Check that the tag matches the version in package.json
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$v") { throw "The tag is $env:GITHUB_REF_NAME but package.json says $v" }
+      - run: npm test
+      - run: npm ci
+      - run: npm run dist
+      - run: ./test/setup.ps1
+        shell: pwsh
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME "dist/Cricket-Island-Setup.exe" --title "Cricket Island $env:GITHUB_REF_NAME" --generate-notes --verify-tag
+    permissions:
+      contents: write

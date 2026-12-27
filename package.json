@@ -1,0 +1,51 @@
+{
+  "name": "cricket-island",
+  "version": "1.1.0",
+  "description": "A small glass island for Windows that shows the live score of the cricket match you pick",
+  "license": "MIT",
+  "author": "ChintanBhadaraka1",
+  "homepage": "https://chintanbhadaraka1.github.io/cricket-island/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChintanBhadaraka1/cricket-island.git"
+  },
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "set \"ISLAND_PROFILE=%CD%\\.dev-profile\"&& electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "launcher": "%SystemRoot%\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe /nologo /target:winexe /optimize+ /win32icon:icon.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:\"Cricket Island.exe\" launcher\\Launcher.cs",
+    "dist": "npx --yes electron-builder@26.18.0 --win nsis --x64 --publish never"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  },
+  "build": {
+    "appId": "local.cricket.island",
+    "productName": "Cricket Island",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Cricket-Island-Setup.${ext}"
+    }
+  },
+  "private": true
+}

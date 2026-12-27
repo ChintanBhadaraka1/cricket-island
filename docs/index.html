@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Island: live cricket score for Windows</title>
+<meta name="description" content="A free Windows app that keeps the live cricket score at the top of your screen.">
+<meta property="og:title" content="Cricket Island">
+<meta property="og:description" content="The live cricket score, at the top of your Windows screen. Free.">
+<meta property="og:image" content="https://chintanbhadaraka1.github.io/cricket-island/images/hero.png">
+<meta property="og:url" content="https://chintanbhadaraka1.github.io/cricket-island/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#101a44">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d8323c'/%3E%3Cpath d='M9 6Q19 16 9 26' stroke='%23fff' stroke-width='2.4' fill='none' stroke-dasharray='3.4 2.4'/%3E%3C/svg%3E">
+<style>
+:root { --night:#0d1536; --dusk:#1a1f4d; --line:rgba(255,255,255,.16); --ink:#fff; --soft:#c3c8e6; --lamp:#ffd45e; --on-lamp:#2b1d00; }
+* { box-sizing:border-box; margin:0; }
+html { scroll-behavior:smooth; }
+body { font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--night); }
+img { display:block; max-width:100%; height:auto; }
+a { color:inherit; text-underline-offset:3px; }
+a:focus-visible { outline:3px solid var(--lamp); outline-offset:3px; border-radius:8px; }
+.wrap { width:min(1080px, 100% - 40px); margin-inline:auto; }
+h1,h2,h3 { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; line-height:1.12; text-wrap:balance; }
+h1 { font-size:clamp(2.3rem, 6vw, 4rem); font-weight:700; letter-spacing:-.025em; }
+h2 { font-size:clamp(1.6rem, 3.4vw, 2.2rem); font-weight:650; letter-spacing:-.015em; }
+h3 { font-size:1.08rem; font-weight:650; }
+p { max-width:62ch; text-wrap:pretty; }
+.soft { color:var(--soft); }
+
+header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; font-weight:600; }
+header nav { display:flex; gap:22px; font-weight:500; }
+header nav a { text-decoration:none; color:var(--soft); } header nav a:hover { color:var(--ink); }
+
+.intro { padding:clamp(28px,6vw,64px) 0 40px; display:grid; gap:18px; justify-items:start; }
+.intro p { font-size:1.16rem; }
+.get { display:flex; flex-wrap:wrap; align-items:center; gap:14px 20px; margin-top:8px; }
+.button { display:inline-block; background:var(--lamp); color:var(--on-lamp); font-weight:700; font-size:1.06rem; text-decoration:none; padding:14px 26px; border-radius:999px; }
+.button:hover { background:#ffe08a; }
+.screen { border-radius:20px; overflow:hidden; border:1px solid var(--line); }
+.screen img { width:100%; }
+
+section { padding:clamp(52px,8vw,88px) 0 0; }
+.three { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:28px; }
+.three figure { display:grid; gap:12px; align-content:start; }
+.three img { border-radius:16px; border:1px solid var(--line); }
+figcaption { color:var(--soft); font-size:.97rem; } figcaption b { display:block; color:var(--ink); font-size:1.06rem; }
+
+.steps { list-style:none; padding:0; counter-reset:s; margin-top:24px; border-top:1px solid var(--line); }
+.steps li { counter-increment:s; display:grid; grid-template-columns:44px 1fr; gap:4px 12px; padding:20px 0; border-bottom:1px solid var(--line); }
+.steps li::before { content:counter(s); font-size:1.5rem; font-weight:700; color:var(--lamp); line-height:1.2; grid-row:span 2; }
+.steps p { color:var(--soft); }
+
+.facts { display:grid; grid-template-columns:repeat(2,1fr); gap:28px 48px; margin-top:26px; }
+.facts p { color:var(--soft); margin-top:6px; }
+.join { margin-top:clamp(52px,8vw,88px); padding:clamp(26px,5vw,44px); border-radius:20px; background:var(--dusk); display:grid; gap:14px; }
+footer { padding:44px 0 56px; color:var(--soft); font-size:.92rem; display:grid; gap:8px; }
+@media (max-width:760px) { .three,.facts { grid-template-columns:1fr; } .three figure { max-width:420px; } header nav { gap:16px; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span>Cricket Island</span>
+    <nav aria-label="Main"><a href="#install">Install</a><a href="https://github.com/ChintanBhadaraka1/cricket-island">GitHub</a></nav>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>The live score, at the top of your screen.</h1>
+      <p class="soft">Cricket Island is a small Windows app. Pick a match and the score stays on top while you work, with every four, six and wicket as it comes in.</p>
+      <div class="get">
+        <a class="button" href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe">Download for Windows</a>
+        <span class="soft">Free. 64-bit Windows 10 or 11, about 122 MB.</span>
+      </div>
+    </div>
+
+    <div class="screen">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="images/hero.png">
+        <img src="images/demo.webp" width="900" height="600" alt="The island showing a T20 chase: a four, a six and a wicket arrive, then the full scorecard opens">
+      </picture>
+    </div>
+
+    <section>
+      <h2>Small until you need more</h2>
+      <div class="three">
+        <figure><img src="images/moments.png" width="840" height="940" loading="lazy" alt="Score pills with four, six and wicket animations"><figcaption><b>Every big moment</b>The ring fills one arc per ball. Fours, sixes and wickets play a short animation.</figcaption></figure>
+        <figure><img src="images/light.png" width="840" height="940" loading="lazy" alt="The full card: score, runs needed, batters, bowler and runs per over"><figcaption><b>Point at it for the rest</b>Batters, bowler, this over, run rates and runs per over, in a light or dark theme.</figcaption></figure>
+        <figure><img src="images/picker.png" width="840" height="940" loading="lazy" alt="Match list grouped into live now, stumps and coming up"><figcaption><b>Pick any listed match</b>It remembers the match you follow, even after a restart.</figcaption></figure>
+      </div>
+      <p class="soft" style="margin-top:20px">Pictures show the real app with made-up teams.</p>
+    </section>
+
+    <section id="install">
+      <h2>Install it</h2>
+      <ol class="steps">
+        <li><h3>Download and open the setup file</h3><p>You don't need an administrator password or any other software.</p></li>
+        <li><h3>If Windows warns you, choose More info, then Run anyway</h3><p>“Windows protected your PC” can appear because the file isn't signed. PCs with Smart App Control turned on may block it completely.</p></li>
+        <li><h3>Pick a match</h3><p>The island opens at the top of your screen. Press Ctrl+Alt+I to hide it or bring it back.</p></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Good to know</h2>
+      <div class="facts">
+        <div><h3>How live is it?</h3><p>In one T20 international we measured, scores typically appeared 8 seconds after each ball was recorded, and 31 seconds at worst.</p></div>
+        <div><h3>Where do scores come from?</h3><p>ESPN's public feed, with SportScore as a backup. ESPN's feed isn't an official service for apps, so it could change or stop.</p></div>
+        <div><h3>What about my privacy?</h3><p>There is no account, advertising or tracking. The app contacts only the two score services, and nothing from your screen leaves your PC.</p></div>
+        <div><h3>How do I remove it?</h3><p>Open Windows Settings, then Apps, then Installed apps, and uninstall Cricket Island.</p></div>
+      </div>
+    </section>
+
+    <div class="join">
+      <h2>Help make it better</h2>
+      <p class="soft">The code is open. Report a problem, suggest an idea or send a pull request; every change is reviewed before it goes in.</p>
+      <p><a href="https://github.com/ChintanBhadaraka1/cricket-island/blob/main/CONTRIBUTING.md">How to contribute</a> &nbsp; <a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">Report a problem</a></p>
+    </div>
+  </main>
+
+  <footer>
+    <p>Cricket Island is an independent project. It isn't made, approved or supported by ESPN, SportScore, the ICC or any cricket board.</p>
+    <p>Code under the <a href="https://github.com/ChintanBhadaraka1/cricket-island/blob/main/LICENSE">MIT licence</a>. Scores belong to their providers.</p>
+  </footer>
+</div>
+</body>
+</html>
