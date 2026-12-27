@@ -250,8 +250,11 @@ function trayIcon() {
 
 if (app.isPackaged) app.setAppUserModelId(APP_ID); // also names the startup entry, which the uninstaller removes
 if (PROFILE) app.setPath('userData', PROFILE);
-if (LINUX) app.commandLine.appendSwitch('ozone-platform', 'x11');
-if (!app.requestSingleInstanceLock()) app.quit();
+// Wayland doesn't let an app place its own window or keep it on top, so on Linux the island runs through XWayland.
+// Electron decides this before it reads this file, so start once more with the setting.
+const restart = LINUX && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.argv.some(a => a.startsWith('--ozone-platform'));
+if (restart) { app.relaunch({ execPath: process.env.APPIMAGE || process.execPath, args: [...process.argv.slice(1), '--ozone-platform=x11'] }); app.exit(0); }
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (!win) return; if (hidden) toggleHidden(); win.moveTop(); send({ type: 'hello' }); }); // the icon was opened again: show where the island is
   app.whenReady().then(() => {
