@@ -13,9 +13,12 @@ body:
     attributes: { label: How can we make it happen again? }
   - type: input
     id: app
-    attributes: { label: Cricket Island version, description: "Windows Settings > Apps > Installed apps", placeholder: "1.1.0" }
+    attributes: { label: Cricket Island version, description: "Windows: Settings > Apps > Installed apps. Linux: the version on the download page", placeholder: "1.1.0" }
     validations: { required: true }
   - type: dropdown
-    id: windows
-    attributes: { label: Windows version, options: [Windows 11, Windows 10] }
+    id: system
+    attributes: { label: System, options: [Windows 11, Windows 10, Linux] }
     validations: { required: true }
+  - type: input
+    id: linux
+    attributes: { label: "On Linux: which one, and which desktop?", placeholder: "Ubuntu 26.04, GNOME, .deb" }
