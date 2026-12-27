@@ -32,7 +32,7 @@ The pictures show the real app with made-up teams. To see it without a live matc
 
 ### Windows
 
-1. [Download the setup file](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe) (about 122 MB) and open it. You don't need an administrator password.
+1. [Download the setup file](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe) (a little over 100 MB) and open it. You don't need an administrator password.
 2. If Windows shows **"Windows protected your PC"**, choose **More info**, then **Run anyway**. This can appear because the file isn't signed. PCs with Smart App Control turned on may block it completely.
 3. The island opens at the top of your screen. Pick a match.
 
@@ -45,8 +45,8 @@ Setup adds a desktop and a Start menu icon and turns on **Start with Windows**, 
 
 For 64-bit Intel and AMD PCs.
 
-- **Ubuntu, Debian, Mint and similar:** [download the .deb](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.deb) (about 102 MB) and open it, or run `sudo apt install ./Cricket-Island-Linux.deb` in the folder you saved it to. **Cricket Island** then appears with your other apps. To remove it, run `sudo apt remove cricket-island`.
-- **Fedora, Arch and others:** [download the AppImage](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.AppImage) (about 118 MB), allow it to run (**Properties > Executable as Program**, or `chmod +x Cricket-Island-Linux.AppImage`) and open it. To remove it, delete the file.
+- **Ubuntu, Debian, Mint and similar:** [download the .deb](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.deb) (about 100 MB) and open it, or run `sudo apt install ./Cricket-Island-Linux.deb` in the folder you saved it to. **Cricket Island** then appears with your other apps. To remove it, run `sudo apt remove cricket-island`.
+- **Fedora, Arch and others:** [download the AppImage](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.AppImage) (a little under 120 MB), allow it to run (**Properties > Executable as Program**, or `chmod +x Cricket-Island-Linux.AppImage`) and open it. To remove it, delete the file.
 
 To update, install the newer .deb or replace the AppImage. Your settings are kept.
 

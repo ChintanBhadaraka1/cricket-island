@@ -35,6 +35,10 @@
       "src/**/*",
       "package.json"
     ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "afterPack": "build/trim.js",
     "win": {
       "target": "nsis",
       "icon": "icon.ico"

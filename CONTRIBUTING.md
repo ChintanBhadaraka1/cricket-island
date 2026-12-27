@@ -50,6 +50,7 @@ sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 | `src/demo.js` | The made-up match behind **Play demo** |
 | `build/installer.nsh` | Extra clean-up steps for the Windows setup file and the uninstaller |
 | `build/icons/` | App icon for Linux |
+| `build/trim.js` | Leaves out a large part of Electron that the island doesn't use. `electronLanguages` in `package.json` does the same for Electron's other languages |
 | `launcher/Launcher.cs` | Optional `Cricket Island.exe` that starts a source copy without a console window. Build it with `npm run launcher` |
 | `test/` | Tests for events, switching and limits, and `setup.ps1` and `setup.sh`, which check the Windows and Linux files on a clean PC |
 | `docs/` | The website and pictures |
