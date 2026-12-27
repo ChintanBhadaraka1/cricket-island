@@ -200,7 +200,7 @@ function setStartAtLogin(on) {
   } catch (e) { console.error(e.message); }
 }
 let menu;
-const keys = k => LINUX && process.env.WAYLAND_DISPLAY ? undefined : k; // under Wayland, shortcuts don't reach the island from other apps, so don't list them
+const keys = k => LINUX && process.env.WAYLAND_DISPLAY && /gnome/i.test(process.env.XDG_CURRENT_DESKTOP) ? undefined : k; // GNOME on Wayland doesn't pass shortcuts on from other apps, so don't list them there
 // Linux: the same menu on the island itself, because some desktops have no tray. Under Wayland a click on another app
 // doesn't reach the menu, and the pointer seems to stand still there, so close the menu after 8 still seconds.
 function popMenu() {
