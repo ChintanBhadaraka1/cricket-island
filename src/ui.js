@@ -36,6 +36,8 @@ function layout() {
 // The main process needs to know where the island is, or clicks fall through it.
 const sendRect = () => { const r = root.getBoundingClientRect(); island.send('rect', { x: r.x, y: r.y, width: r.width, height: r.height }); };
 new ResizeObserver(sendRect).observe(root);
+root.addEventListener('pointerenter', () => island.send('hover', true)); // used on Linux; on Windows the main process follows the pointer
+root.addEventListener('pointerleave', () => island.send('hover', false));
 root.addEventListener('transitionend', e => { if (e.target === root) sendRect(); });
 root.addEventListener('animationend', e => { if (e.target === root) { root.classList.remove('hello'); sendRect(); } });
 

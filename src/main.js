@@ -6,6 +6,8 @@ const api = require('./api');
 const { demoMatch } = require('./demo');
 
 const APP_ID = 'local.cricket.island'; // the same as build.appId in package.json
+const LINUX = process.platform === 'linux';
+const PROFILE = process.env.ISLAND_PROFILE || (process.argv.includes('--dev') ? path.join(app.getAppPath(), '.dev-profile') : ''); // for testing: separate settings, no shortcuts
 const WIN = { width: 420, height: 520 };
 const SOURCES = { auto: 'Automatic (fastest first)', espn: 'ESPN only', sportscore: 'SportScore only' };
 const POSITIONS = { 'top-center': 'Top centre', 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' };
@@ -35,6 +37,14 @@ function place() {
 }
 
 // The window is bigger than the island, so clicks outside the visible glass must reach the app behind it.
+// Linux: cut the window to the island (plus room for its shadow). The page then reports the pointer itself, because
+// under Wayland the pointer's position is unknown while it is over other apps.
+function cutToIsland() {
+  const pad = 14, x = Math.max(0, Math.floor(rect.x - pad)), y = Math.max(0, Math.floor(rect.y - pad));
+  win.setShape([{ x, y, width: Math.min(WIN.width, Math.ceil(rect.x + rect.width + pad)) - x, height: Math.min(WIN.height, Math.ceil(rect.y + rect.height + pad)) - y }]);
+}
+function setHover(on) { if (hovering !== on && !hidden) { hovering = on; send({ type: 'hover', on }); } }
+// Windows: follow the pointer and let clicks through whenever it is outside the island.
 function watchMouse() {
   if (hidden || !win || win.isDestroyed()) return;
   const p = screen.getCursorScreenPoint(), b = win.getBounds(), pad = hovering ? 6 : 0;
@@ -48,7 +58,8 @@ function watchMouse() {
 
 // ---- Glass: the renderer blurs a small, low-resolution live picture of what is behind the island.
 // The picture stays in memory. The island is left out of screen capture so that it never sees itself.
-const canBlur = process.platform !== 'win32' || Number(os.release().split('.')[2]) >= 19041;
+// Linux can't leave a window out of screen capture, so the island uses its solid look there.
+const canBlur = !LINUX && (process.platform !== 'win32' || Number(os.release().split('.')[2]) >= 19041);
 let glassRun = 0;
 async function applyGlass() {
   const run = ++glassRun, on = cfg.glass && canBlur && !hidden;
@@ -164,7 +175,7 @@ function setSource(id) {
 }
 function toggleHidden() {
   hidden = !hidden;
-  if (hidden) { win.hide(); hovering = false; win.setIgnoreMouseEvents(true); send({ type: 'hover', on: false }); } else win.showInactive();
+  if (hidden) { win.hide(); hovering = false; if (!LINUX) win.setIgnoreMouseEvents(true); send({ type: 'hover', on: false }); } else win.showInactive();
   if (hidden) { if (chosen && !chosen.demo) clearTimeout(timer); } // nobody is looking, so save the calls
   else if (following()) { tracker.reset(); poll(); }
   applyGlass();
@@ -175,29 +186,44 @@ function toggleHidden() {
 const direct = () => ({ path: process.execPath, args: [`"${app.getAppPath()}"`] });
 const launcher = () => { const f = path.join(app.getAppPath(), 'Cricket Island.exe'); return !app.isPackaged && fs.existsSync(f) ? f : null; };
 function loginArgs() { return app.isPackaged ? { path: process.execPath } : launcher() ? { path: launcher() } : direct(); }
+// Start at login. Linux has no Electron call for this: it uses a small file in ~/.config/autostart.
+const startupFile = () => path.join(app.getPath('appData'), 'autostart', 'cricket-island.desktop');
+function startsAtLogin() { return LINUX ? fs.existsSync(startupFile()) : app.getLoginItemSettings(loginArgs()).openAtLogin; }
+function setStartAtLogin(on) {
+  if (!LINUX) return app.setLoginItemSettings({ ...loginArgs(), openAtLogin: on });
+  const exe = process.env.APPIMAGE || process.execPath, quote = s => '"' + s.replace(/["`$\\]/g, '\\$&').replace(/\\/g, '\\\\').replace(/%/g, '%%') + '"';
+  try {
+    if (!on) return fs.rmSync(startupFile(), { force: true });
+    fs.mkdirSync(path.dirname(startupFile()), { recursive: true });
+    // TryExec: the desktop skips this file once the app has been removed
+    fs.writeFileSync(startupFile(), ['[Desktop Entry]', 'Type=Application', 'Name=Cricket Island', `Exec=${[exe, ...(app.isPackaged ? [] : [app.getAppPath()])].map(quote).join(' ')}`, `TryExec=${exe}`, 'Icon=cricket-island', 'Terminal=false', ''].join('\n'));
+  } catch (e) { console.error(e.message); }
+}
+let menu;
 function buildMenu() {
-  if (!tray) return;
-  tray.setContextMenu(Menu.buildFromTemplate([
+  if (!win) return;
+  menu = Menu.buildFromTemplate([
     { label: 'Choose match', click: openPicker },
     { label: paused ? 'Resume' : 'Pause', accelerator: 'Ctrl+Alt+P', click: () => setPaused(!paused) },
     { label: hidden ? 'Show island' : 'Hide island', accelerator: 'Ctrl+Alt+I', click: toggleHidden },
     { label: 'Score source', submenu: Object.entries(SOURCES).map(([id, label]) => ({ label, type: 'radio', checked: cfg.source === id, click: () => setSource(id) })) },
     { label: 'Position', submenu: Object.entries(POSITIONS).map(([id, label]) => ({ label, type: 'radio', checked: cfg.position === id, click: () => { cfg.position = id; saveCfg(); place(); } })) },
     { label: 'Theme', submenu: [['system', 'Same as Windows'], ['dark', 'Dark'], ['light', 'Light']].map(([id, label]) => ({ label, type: 'radio', checked: cfg.theme === id, click: () => { cfg.theme = id; saveCfg(); nativeTheme.themeSource = id; sendTheme(); } })) },
-    { label: 'Live glass blur (island stays out of screenshots)', type: 'checkbox', checked: cfg.glass && canBlur, enabled: canBlur, click: i => { cfg.glass = i.checked; saveCfg(); applyGlass(); } },
+    { label: 'Live glass blur (island stays out of screenshots)', type: 'checkbox', visible: !LINUX, checked: cfg.glass && canBlur, enabled: canBlur, click: i => { cfg.glass = i.checked; saveCfg(); applyGlass(); } },
     { label: 'Refresh now', click: refresh },
     { label: 'Play demo', click: startDemo },
     { type: 'separator' },
-    { label: 'Start with Windows', type: 'checkbox', checked: app.getLoginItemSettings(loginArgs()).openAtLogin, click: i => app.setLoginItemSettings({ ...loginArgs(), openAtLogin: i.checked }) },
+    { label: LINUX ? 'Start when I log in' : 'Start with Windows', type: 'checkbox', checked: startsAtLogin(), click: i => setStartAtLogin(i.checked) },
     { label: 'Scores from ESPN', click: () => shell.openExternal(api.sources.espn.home) },
     { label: 'Powered by SportScore', click: () => shell.openExternal(api.sources.sportscore.home) },
     { label: 'Quit', click: () => app.quit() }
-  ]));
+  ]);
+  if (tray) tray.setContextMenu(menu);
 }
 // First run: add shortcuts and start with Windows. For an installed copy, the setup file has already added the shortcuts.
 function install() {
   const exe = launcher(), mark = exe || app.getAppPath();
-  if (process.platform !== 'win32' || process.env.ISLAND_PROFILE) return;
+  if (process.platform !== 'win32' || PROFILE) return;
   if (app.isPackaged) { // the uninstaller deletes this file, so installing again counts as a first run; an update keeps it
     const flag = path.join(app.getPath('userData'), 'installed');
     if (!fs.existsSync(flag)) { app.setLoginItemSettings({ ...loginArgs(), openAtLogin: true }); try { fs.writeFileSync(flag, ''); } catch (e) { console.error(e.message); } }
@@ -223,7 +249,8 @@ function trayIcon() {
 }
 
 if (app.isPackaged) app.setAppUserModelId(APP_ID); // also names the startup entry, which the uninstaller removes
-if (process.env.ISLAND_PROFILE) app.setPath('userData', process.env.ISLAND_PROFILE); // for testing: separate settings, no shortcuts
+if (PROFILE) app.setPath('userData', PROFILE);
+if (LINUX) app.commandLine.appendSwitch('ozone-platform', 'x11');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (!win) return; if (hidden) toggleHidden(); win.moveTop(); send({ type: 'hello' }); }); // the icon was opened again: show where the island is
@@ -241,14 +268,15 @@ else {
     });
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    win.setIgnoreMouseEvents(true);
+    if (!LINUX) win.setIgnoreMouseEvents(true);
+    else win.webContents.on('context-menu', () => menu && menu.popup({ window: win })); // some Linux desktops have no tray
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.session.setPermissionRequestHandler((wc, permission, done) => done(permission === 'display-capture' && wc === win.webContents));
     win.loadFile(path.join(__dirname, 'index.html'));
     win.webContents.once('did-finish-load', () => { sendTheme(); win.showInactive(); place(); process.env.ISLAND_DEMO ? startDemo() : lastMatch() ? follow(lastMatch()) : openPicker(); });
     tray = new Tray(trayIcon()); tray.setToolTip('Cricket Island'); tray.on('click', toggleHidden); buildMenu();
-    setInterval(watchMouse, 80);
+    if (!LINUX) setInterval(watchMouse, 80);
     // Other always-on-top windows can cover the island, so claim the top spot again now and then.
     setInterval(() => { if (!hidden && !hovering) { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } }, 3000);
     for (const e of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(e, place);
@@ -262,7 +290,8 @@ else {
   app.on('will-quit', () => { if (dirty) saveCfg(); globalShortcut.unregisterAll(); });
   app.on('window-all-closed', () => app.quit());
   ipcMain.on('ui', (_e, { type, data }) => {
-    if (type === 'rect') rect = data;
+    if (type === 'rect') { rect = data; if (LINUX) cutToIsland(); }
+    else if (type === 'hover') { if (LINUX) setHover(!!data); }
     else if (type === 'pick') { const m = api.findMatch(String(data)); m ? follow(m) : openPicker(); }
     else if (type === 'demo') startDemo();
     else if (type === 'picker') { cfg.last = null; dirty = true; openPicker(); }

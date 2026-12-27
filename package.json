@@ -1,7 +1,7 @@
 {
   "name": "cricket-island",
   "version": "1.1.0",
-  "description": "A small glass island for Windows that shows the live score of the cricket match you pick",
+  "description": "A small glass island for Windows and Linux that shows the live score of the cricket match you pick",
   "license": "MIT",
   "author": "ChintanBhadaraka1",
   "homepage": "https://chintanbhadaraka1.github.io/cricket-island/",
@@ -12,10 +12,11 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "set \"ISLAND_PROFILE=%CD%\\.dev-profile\"&& electron .",
+    "dev": "electron . --dev",
     "test": "node --test \"test/*.test.js\"",
     "launcher": "%SystemRoot%\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe /nologo /target:winexe /optimize+ /win32icon:icon.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:\"Cricket Island.exe\" launcher\\Launcher.cs",
-    "dist": "npx --yes electron-builder@26.18.0 --win nsis --x64 --publish never"
+    "dist": "npx --yes electron-builder@26.18.0 --win nsis --x64 --publish never",
+    "dist:linux": "npx --yes electron-builder@26.18.0 --linux --x64 --publish never"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -45,6 +46,20 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "artifactName": "Cricket-Island-Setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "build/icons",
+      "category": "Utility",
+      "synopsis": "Live cricket score in a small island on your screen",
+      "maintainer": "ChintanBhadaraka1 <142715421+ChintanBhadaraka1@users.noreply.github.com>",
+      "artifactName": "Cricket-Island-Linux.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     }
   },
   "private": true
