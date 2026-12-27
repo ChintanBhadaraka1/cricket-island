@@ -5,13 +5,13 @@ Thanks for helping. Small, focused changes are the easiest to review. For anythi
 ## The rules
 
 - `main` is protected. Every change goes through a pull request; nobody pushes to it directly, and it can't be deleted or have its history rewritten.
-- A pull request can be merged when both checks (**test** and **setup**) pass, the maintainer has approved it and all review comments are resolved.
+- A pull request can be merged when all checks (**test**, **setup** and **linux**) pass, the maintainer has approved it and all review comments are resolved.
 - If you push new commits after an approval, it needs approving again.
 - Pull requests are squashed into one commit, so give yours a clear title.
 
 ## Run it from source
 
-You need Windows 10 or 11 and [Node.js](https://nodejs.org) 22.12 or newer.
+You need Windows 10 or 11, or a Linux desktop, and [Node.js](https://nodejs.org) 22.12 or newer.
 
 1. Fork this repository on GitHub, then clone your fork:
 
@@ -29,7 +29,14 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org) 22.12 or newer.
 4. Run the tests: `npm test`
 5. Commit, push your branch and open a pull request.
 
-`npm start` runs the app as an everyday copy: it adds desktop and Start menu icons that point to this folder and starts it with Windows.
+On Ubuntu 24.04 and newer, Electron may stop with a message about `chrome-sandbox`. Run these two commands once:
+
+```
+sudo chown root node_modules/electron/dist/chrome-sandbox
+sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+```
+
+`npm start` runs the app as an everyday copy. On Windows, it adds desktop and Start menu icons that point to this folder and starts it with Windows.
 
 ## Where things are
 
@@ -41,12 +48,22 @@ You need Windows 10 or 11 and [Node.js](https://nodejs.org) 22.12 or newer.
 | `src/ui.js`, `src/style.css` | The island, glass and animations |
 | `src/main.js` | Window, tray, polling, shortcuts |
 | `src/demo.js` | The made-up match behind **Play demo** |
-| `build/installer.nsh` | Extra clean-up steps for the setup file and the uninstaller |
+| `build/installer.nsh` | Extra clean-up steps for the Windows setup file and the uninstaller |
+| `build/icons/` | App icon for Linux |
 | `launcher/Launcher.cs` | Optional `Cricket Island.exe` that starts a source copy without a console window. Build it with `npm run launcher` |
-| `test/` | Tests for events, switching and limits, and `setup.ps1`, which checks the setup file on a clean PC |
+| `test/` | Tests for events, switching and limits, and `setup.ps1` and `setup.sh`, which check the Windows and Linux files on a clean PC |
 | `docs/` | The website and pictures |
 
 To add a score source, make a file that exports `list` and `match` like the two above, and add it to `P` in `src/api.js`.
+
+## Windows and Linux
+
+The island is one window, larger than what you see, and only the visible part may take clicks. Each system needs its own way to do that, in `src/main.js`:
+
+- **Windows:** the main process follows the pointer and lets clicks through outside the island.
+- **Linux:** the window is cut to the island's shape, and the page reports when the pointer enters or leaves. The app runs through XWayland because Wayland doesn't let an app place its own window or keep it on top.
+
+If you change the window, try it on both, or say in the pull request which one you couldn't try.
 
 ## Please keep
 
@@ -72,4 +89,4 @@ Please don't open a public issue. Use **Security > Report a vulnerability** on G
    git push origin v1.2.0
    ```
 
-GitHub then runs the tests, builds the setup file, installs and removes it on a clean Windows machine, and publishes the release. To only build the file on your PC, run `npm run dist`; it appears in `dist`.
+GitHub then runs the tests, builds the Windows and Linux files, installs and removes them on clean machines, and publishes the release. To only build the files on your PC, run `npm run dist` on Windows or `npm run dist:linux` on Linux; they appear in `dist`.

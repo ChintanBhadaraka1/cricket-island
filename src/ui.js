@@ -36,6 +36,13 @@ function layout() {
 // The main process needs to know where the island is, or clicks fall through it.
 const sendRect = () => { const r = root.getBoundingClientRect(); island.send('rect', { x: r.x, y: r.y, width: r.width, height: r.height }); };
 new ResizeObserver(sendRect).observe(root);
+// Linux: the page reports the pointer (on Windows the main process follows it). When the island grows, Linux can repeat
+// the last place it saw the pointer although it is long gone, so only a new place counts.
+if (navigator.userAgent.includes('Linux')) {
+  let last = '';
+  root.addEventListener('pointermove', e => { const at = e.screenX + ',' + e.screenY; if (at !== last) { last = at; island.send('hover', true); } });
+  root.addEventListener('pointerleave', () => island.send('hover', false));
+}
 root.addEventListener('transitionend', e => { if (e.target === root) sendRect(); });
 root.addEventListener('animationend', e => { if (e.target === root) { root.classList.remove('hello'); sendRect(); } });
 
