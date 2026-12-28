@@ -6,7 +6,7 @@ The same island as the Electron app, in a program of about 10 MB instead of a fe
 
 You need 64-bit Windows 10 or 11, and you must be signed in to GitHub.
 
-1. Open the [builds of the Rust version](https://github.com/ChintanBhadaraka1/cricket-island/actions/workflows/rust.yml?query=branch%3Arust-slint) and choose the newest one with a green tick.
+1. Open the [builds of the Rust version](https://github.com/ChintanBhadaraka1/cricket-island/actions/workflows/rust.yml?query=branch%3Arust-slint) and choose the newest one with a green tick. A red cross only because of **macos** is fine too: GitHub sometimes has no free Mac. What counts for Windows are the ticks at **windows** and **try-setup**.
 2. Under **Artifacts**, at the bottom, download **cricket-island-windows-setup**. Builds are kept for 7 days.
 3. Open the zip file, then **Cricket-Island-Rust-Setup.exe** in it. If Windows shows **"Windows protected your PC"**, choose **More info**, then **Run anyway**: the file isn't signed.
 4. Quit the Electron version while you try this one. Both use Ctrl+Alt+P and Ctrl+Alt+I.

@@ -88,3 +88,4 @@ One line for each choice made without asking the owner.
 - The setup file is made with NSIS on Linux and tried on a clean Windows PC in the workflow.
 - The glass lets through 3 to 4% of what is behind it. More made text on a busy window hard to read, because nothing is blurred.
 - Besides the .deb there is a .tar.gz with only the program, for Fedora, Arch and others. The AppImage is a separate item.
+- A failed macOS job doesn't fail the whole build, because GitHub often has no free Mac. The app passed there on 28 Dec 2026 (commit db103df); look at that job before a release.
