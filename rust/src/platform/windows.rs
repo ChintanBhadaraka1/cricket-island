@@ -435,7 +435,10 @@ impl Native {
                 // Windows is shutting down: leave the event loop, which saves the settings.
                 let _ = slint::quit_event_loop();
             }
-            WM_CLOSE => return Some(0),
+            // The setup file asks a running island to quit this way.
+            WM_CLOSE => {
+                let _ = slint::quit_event_loop();
+            }
             _ => return None,
         }
         Some(0)
