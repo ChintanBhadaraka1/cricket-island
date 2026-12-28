@@ -61,6 +61,9 @@ pub struct Native {
     keys: [u8; 2],
     compositor: Atom,
     raised: Cell<Option<Instant>>,
+    shown: Cell<bool>,
+    /// An event that `wait` found
+    early: RefCell<Option<Event>>,
 }
 
 /// Logging out or shutting down asks the app to end. It leaves the event loop, which saves the settings.
@@ -189,6 +192,8 @@ impl Native {
             keys,
             compositor,
             raised: Cell::default(),
+            shown: Cell::default(),
+            early: RefCell::default(),
         })
     }
 
@@ -253,9 +258,31 @@ impl Native {
     }
 
     pub fn set_visible(&self, on: bool) {
+        self.shown.set(on);
         let _ = if on { self.x.map_window(self.win) } else { self.x.unmap_window(self.win) };
         self.placed.set(Area::default());
         let _ = self.x.flush();
+        if on {
+            // At login the window manager starts at the same time, and can forget about a new window until something
+            // else happens. So look a few times whether the window is really there.
+            for ms in [300, 1000, 2500] {
+                slint::Timer::single_shot(Duration::from_millis(ms), || {
+                    if let Some(d) = ISLAND.with_borrow(Clone::clone) {
+                        d.native().ask_again();
+                    }
+                });
+            }
+        }
+    }
+
+    fn ask_again(&self) {
+        let state = self.x.get_window_attributes(self.win).ok().and_then(|c| c.reply().ok()).map(|a| a.map_state);
+        if self.shown.get() && state != Some(MapState::VIEWABLE) {
+            let _ = self.x.map_window(self.win);
+            self.placed.set(Area::default());
+            self.window.request_redraw();
+            let _ = self.x.flush();
+        }
     }
 
     /// Paints a frame, and moves the window along with it if needed.
@@ -351,6 +378,10 @@ impl Native {
         if ENDED.load(Ordering::SeqCst) {
             return false;
         }
+        let early = self.early.take();
+        if let Some(e) = early {
+            self.handle(e, desktop);
+        }
         loop {
             match self.x.poll_for_event() {
                 Ok(Some(e)) => self.handle(e, desktop),
@@ -417,6 +448,12 @@ impl Native {
     /// Sleeps until something happens.
     pub fn wait(&self, limit: Option<Duration>) {
         if self.x.flush().is_err() {
+            return;
+        }
+        // While we waited for an answer, events may have been read already. The connection is quiet then, so look here
+        // first, or they would lie there until something else happens.
+        if let Ok(Some(e)) = self.x.poll_for_event() {
+            self.early.replace(Some(e));
             return;
         }
         let watch = |fd: RawFd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
