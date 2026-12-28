@@ -51,9 +51,9 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 - [x] 4.2 Over completed, milestone, innings over and result animations, and the queue that plays them in order
 
 ### Phase 5: working like an app
-- [ ] 5.1 Settings file, last match after a restart, single instance, pause and resume without replaying
-- [ ] 5.2 Tray icon and menu: match, source, position, theme, pause, hide, demo, start with the system, quit
-- [ ] 5.3 Shortcuts Ctrl+Alt+P and Ctrl+Alt+I, stopping calls while hidden, waking from sleep, display changes
+- [x] 5.1 Settings file, last match after a restart, single instance, pause and resume without replaying
+- [x] 5.2 Tray icon and menu: match, source, position, theme, pause, hide, demo, start with the system, quit
+- [x] 5.3 Shortcuts Ctrl+Alt+P and Ctrl+Alt+I, stopping calls while hidden, waking from sleep, display changes
 
 ### Phase 6: each system
 - [ ] 6.1 Windows: staying on top, not taking focus, glass look, start with Windows, program icon, no console window
@@ -78,3 +78,7 @@ One line for each choice made without asking the owner.
 - Dates in the list look like "Mon 28 Dec 7:30 PM" on every PC, instead of following the language of the system.
 - The card opens after the pointer has rested on the island for a moment (0.09 seconds), so it doesn't flash up in passing.
 - On Linux the program brings its own TLS (rustls with ring); Windows and macOS use the one of the system.
+- Settings of the Rust version are kept in a folder of their own (`cricket-island-rust`), so both versions can be installed. They don't share the match, the theme or the count of calls.
+- The Rust version doesn't turn on "Start with Windows" by itself, or both islands would appear after every start.
+- On Linux and macOS, a right click opens the menu inside the island, because not every desktop has a tray. A row with several choices goes on to the next one with each click.
+- The settings are saved at most once a minute while a match is followed, and at once after a change in the menu.

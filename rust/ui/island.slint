@@ -4,13 +4,15 @@ import { Pill, PillData } from "pill.slint";
 import { Card, CardData, PlayerRow, TeamRow } from "card.slint";
 import { MatchRow, Picker } from "picker.slint";
 import { Event, EventData } from "event.slint";
-export { Theme, Ball, PillData, CardData, PlayerRow, TeamRow, MatchRow, EventData }
+import { Menu, MenuRow } from "menu.slint";
+export { Theme, Ball, PillData, CardData, PlayerRow, TeamRow, MatchRow, EventData, MenuRow }
 
 export enum View {
     pill,
     card,
     event,
     picker,
+    menu,
 }
 
 // Shows one view: the new one fades in just after the old one has gone.
@@ -50,6 +52,7 @@ export component Island inherits Window {
     in property <bool> picker-loading;
     in property <string> picker-credit;
     in property <EventData> event;
+    in property <[MenuRow]> menu-rows;
 
     // One-off movements: Rust sets `moving` off, puts the value back to 0, turns `moving` on and sets the end value.
     in property <bool> moving;
@@ -60,7 +63,7 @@ export component Island inherits Window {
     in property <float> scene-long: 3000;
     animate roll { duration: moving ? 300ms : 0ms; easing: ease-out; }
     animate pop { duration: moving ? 500ms : 0ms; easing: cubic-bezier(0.2, 1.7, 0.4, 1); }
-    animate hello { duration: moving ? 700ms : 0ms; easing: ease-in-out; }
+    animate hello { duration: moving ? 900ms : 0ms; easing: linear; }
     animate scene-time { duration: moving ? scene-long * 1ms : 0ms; easing: linear; }
 
     callback hovered(bool);
@@ -74,6 +77,7 @@ export component Island inherits Window {
     callback demo;
     callback quit;
     callback menu;
+    callback chosen(int);
 
     pure callback paint-glass(float, float, float, float, float, float, float, bool) -> image;
     pure callback paint-ring <=> pill-view.paint-ring;
@@ -82,11 +86,11 @@ export component Island inherits Window {
     pure callback pop-at <=> event-view.pop;
 
     // The size that the island is going to, and the one it has now
-    out property <length> want-w: view == View.pill ? pill-view.width : view == View.card ? card-view.width : view == View.event ? event-view.width : picker-view.width;
-    out property <length> want-h: view == View.pill ? pill-view.height : view == View.card ? card-view.height : view == View.event ? event-view.height : picker-view.height;
+    out property <length> want-w: view == View.pill ? pill-view.width : view == View.card ? card-view.width : view == View.event ? event-view.width : view == View.menu ? menu-view.width : picker-view.width;
+    out property <length> want-h: view == View.pill ? pill-view.height : view == View.card ? card-view.height : view == View.event ? event-view.height : view == View.menu ? menu-view.height : picker-view.height;
     private property <length> w: want-w;
     private property <length> h: want-h;
-    private property <length> r: view == View.pill ? 17px : view == View.event ? 32px : 28px;
+    private property <length> r: view == View.pill ? 17px : view == View.event ? 32px : view == View.menu ? 22px : 28px;
     animate w, h { duration: Theme.calm ? 0ms : 460ms; easing: cubic-bezier(0.3, 1.25, 0.45, 1); }
     animate r { duration: Theme.calm ? 0ms : 300ms; easing: ease; }
     out property <length> room: 22px;
@@ -96,7 +100,7 @@ export component Island inherits Window {
     // A wicket shakes the island, and opening the app again gives it a nudge
     private property <float> shaking: clamp((scene-time - 550) / 500, 0, 1);
     private property <length> shake: view == View.event && event.scene == 2 && shaking > 0 && shaking < 1 && !Theme.calm ? sin(shaking * 720deg) * (1 - shaking) * 8px : 0px;
-    private property <float> nudge: 1 + sin(hello * 180deg) * 0.1;
+    private property <length> hop: hello < 1 ? abs(sin(hello * 540deg)) * (1 - hello) * 13px : 0px;
     private property <float> pixels: 1px / 1phx; // real pixels per logical pixel
 
     Image {
@@ -109,9 +113,9 @@ export component Island inherits Window {
 
     body := Rectangle {
         x: (root.width - self.width) / 2 + root.shake;
-        y: root.at-bottom ? root.height - root.room - self.height : root.room;
-        width: root.w * root.nudge;
-        height: root.h * root.nudge;
+        y: root.at-bottom ? root.height - root.room - self.height - root.hop : root.room + root.hop;
+        width: root.w;
+        height: root.h;
         border-radius: min(root.r, self.height / 2);
         clip: true;
 
@@ -179,6 +183,16 @@ export component Island inherits Window {
                     demo => { root.demo(); }
                     quit => { root.quit(); }
                     credit-clicked => { root.credit(); }
+                }
+            }
+            Layer {
+                on: root.view == View.menu;
+                menu-view := Menu {
+                    x: (parent.width - self.width) / 2;
+                    y: root.at-bottom ? parent.height - self.height : 0;
+                    active: root.view == View.menu;
+                    rows: root.menu-rows;
+                    chosen(id) => { root.chosen(id); }
                 }
             }
         }

@@ -1,7 +1,7 @@
 //! Windows: a layered window. `UpdateLayeredWindow` moves, resizes and paints in one step, blends every pixel with what
 //! is behind it, and lets clicks through where the window is fully clear.
 
-use super::{Area, desktop::Bgra, desktop::Desktop};
+use super::{Area, Item, Signal, desktop::Bgra, desktop::Desktop};
 use slint::LogicalPosition;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, SoftwareRenderer};
 use slint::platform::{PointerEventButton, WindowEvent};
@@ -13,12 +13,22 @@ use std::time::Duration;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::{Dwm::DwmFlush, Gdi::*};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Registry::*;
+use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::HiDpi::*;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+use windows_sys::Win32::UI::Shell::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const WAKE: u32 = WM_APP + 1;
+const TRAY: u32 = WM_APP + 2;
+const MENU: u32 = WM_APP + 3;
+/// Another copy of the app was started.
+const AGAIN: u32 = WM_APP + 4;
+const CLASS: &str = "CricketIslandWindow";
+const KEY_PAUSE: i32 = 1;
+const KEY_HIDE: i32 = 2;
 
 thread_local! {
     /// The window procedure is a plain function, so it finds the island here.
@@ -30,6 +40,10 @@ pub struct Native {
     window: Rc<MinimalSoftwareWindow>,
     canvas: RefCell<Option<Canvas>>,
     tracking: Cell<bool>,
+    menu: RefCell<Vec<Item>>,
+    tray: RefCell<Option<NOTIFYICONDATAW>>,
+    /// Explorer sends this message when it has started again and lost all tray icons.
+    taskbar_back: u32,
 }
 
 /// The picture of the window, in memory that both we and Windows can use.
@@ -94,7 +108,7 @@ pub fn wide(text: &str) -> Vec<u16> {
 
 impl Native {
     pub fn open(window: Rc<MinimalSoftwareWindow>) -> Result<Self, String> {
-        let (class, title) = (wide("CricketIslandWindow"), wide("Cricket Island"));
+        let (class, title) = (wide(CLASS), wide("Cricket Island"));
         // SAFETY: plain window creation; the strings outlive the calls.
         let hwnd = unsafe {
             SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -126,11 +140,121 @@ impl Native {
         if hwnd.is_null() {
             return Err(format!("Windows didn't open the window: {}", std::io::Error::last_os_error()));
         }
-        Ok(Self { hwnd, window, canvas: RefCell::default(), tracking: Cell::new(false) })
+        let name = wide("TaskbarCreated");
+        // SAFETY: registers a message by name.
+        let taskbar_back = unsafe { RegisterWindowMessageW(name.as_ptr()) };
+        Ok(Self {
+            hwnd,
+            window,
+            canvas: RefCell::default(),
+            tracking: Cell::new(false),
+            menu: RefCell::default(),
+            tray: RefCell::default(),
+            taskbar_back,
+        })
     }
 
     pub fn attach(&self, desktop: &Desktop) {
         ISLAND.set(Some(desktop.clone()));
+        // SAFETY: our own window. A shortcut that another app has taken simply doesn't work.
+        unsafe {
+            let keys = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
+            RegisterHotKey(self.hwnd, KEY_PAUSE, keys, b'P' as u32);
+            RegisterHotKey(self.hwnd, KEY_HIDE, keys, b'I' as u32);
+            // Other windows that stay on top can cover the island. Instead of looking every few seconds, claim the top
+            // again when another window comes to the front.
+            SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND,
+                EVENT_SYSTEM_FOREGROUND,
+                null_mut(),
+                Some(other_window),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+            );
+        }
+    }
+
+    pub fn raise(&self) {
+        let keep = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+        // SAFETY: our own window.
+        unsafe { SetWindowPos(self.hwnd, HWND_TOPMOST, 0, 0, 0, 0, keep) };
+    }
+
+    // ---- Tray and menu
+
+    pub fn set_tray(&self) {
+        // SAFETY: a zeroed structure is valid; only the named fields are used.
+        let mut data: NOTIFYICONDATAW = unsafe { std::mem::zeroed() };
+        data.cbSize = size_of::<NOTIFYICONDATAW>() as u32;
+        data.hWnd = self.hwnd;
+        data.uID = 1;
+        data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+        data.uCallbackMessage = TRAY;
+        data.hIcon = tray_icon();
+        copy_text("Cricket Island", &mut data.szTip);
+        // SAFETY: the structure is filled in above.
+        unsafe { Shell_NotifyIconW(NIM_ADD, &data) };
+        self.tray.replace(Some(data));
+    }
+    pub fn set_tip(&self, text: &str) {
+        if let Some(data) = self.tray.borrow_mut().as_mut() {
+            copy_text(text, &mut data.szTip);
+            // SAFETY: the structure from `set_tray` with another text.
+            unsafe { Shell_NotifyIconW(NIM_MODIFY, data) };
+        }
+    }
+    pub fn set_menu(&self, items: Vec<Item>) {
+        self.menu.replace(items);
+    }
+    pub fn open_menu(&self) {
+        // SAFETY: only leaves a message for our own window.
+        unsafe { PostMessageW(self.hwnd, MENU, 0, 0) };
+    }
+
+    /// Shows the menu at the pointer and waits for a choice. Windows runs its own message loop meanwhile, so a timer
+    /// keeps the island going.
+    fn run_menu(&self) -> Option<u32> {
+        let items = self.menu.borrow().clone();
+        // SAFETY: the menu is made, shown and destroyed here; the texts live through each call.
+        let chosen = unsafe {
+            let menu = CreatePopupMenu();
+            for item in &items {
+                let mark = |on: bool| if on { MF_CHECKED } else { 0 };
+                match item {
+                    Item::Line => AppendMenuW(menu, MF_SEPARATOR, 0, null()),
+                    Item::Entry { id, label, keys } => {
+                        let text = if keys.is_empty() { label.clone() } else { format!("{label}\t{keys}") };
+                        AppendMenuW(menu, MF_STRING, *id as usize, wide(&text).as_ptr())
+                    }
+                    Item::Tick { id, label, on } => {
+                        AppendMenuW(menu, MF_STRING | mark(*on), *id as usize, wide(label).as_ptr())
+                    }
+                    Item::Choice { label, options } => {
+                        let sub = CreatePopupMenu();
+                        for (id, label, on) in options {
+                            AppendMenuW(sub, MF_STRING, *id as usize, wide(label).as_ptr());
+                            if *on {
+                                let (first, last) = (options[0].0, options[options.len() - 1].0);
+                                CheckMenuRadioItem(sub, first, last, *id, MF_BYCOMMAND);
+                            }
+                        }
+                        AppendMenuW(menu, MF_POPUP, sub as usize, wide(label).as_ptr())
+                    }
+                };
+            }
+            let mut at = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut at);
+            SetForegroundWindow(self.hwnd); // or the menu wouldn't close after a click elsewhere
+            SetTimer(self.hwnd, 1, 30, None);
+            let how = TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON;
+            let chosen = TrackPopupMenu(menu, how, at.x, at.y, 0, self.hwnd, null());
+            KillTimer(self.hwnd, 1);
+            PostMessageW(self.hwnd, WM_NULL, 0, 0);
+            DestroyMenu(menu);
+            chosen
+        };
+        (chosen > 0).then_some(chosen as u32)
     }
 
     pub fn scale(&self) -> f32 {
@@ -234,6 +358,10 @@ impl Native {
     /// Returns what the message asks for, or None for the default.
     fn message(&self, desktop: &Desktop, message: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
         let window = &self.window;
+        if message == self.taskbar_back && message != 0 {
+            self.set_tray();
+            return Some(0);
+        }
         let press = |button| WindowEvent::PointerPressed { position: self.at(l), button };
         let release = |button| WindowEvent::PointerReleased { position: self.at(l), button };
         match message {
@@ -270,14 +398,171 @@ impl Native {
                 window.dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y });
             }
             WM_DPICHANGED | WM_DISPLAYCHANGE => desktop.place(),
-            WM_SETTINGCHANGE => {
+            WM_SETTINGCHANGE | WM_DWMCOLORIZATIONCOLORCHANGED => {
                 desktop.place();
+                desktop.signal(Signal::Theme);
                 return None;
+            }
+            WM_HOTKEY if w as i32 == KEY_PAUSE => desktop.signal(Signal::PauseOrResume),
+            WM_HOTKEY if w as i32 == KEY_HIDE => desktop.signal(Signal::HideOrShow),
+            WM_POWERBROADCAST => {
+                if w as u32 == PBT_APMRESUMEAUTOMATIC {
+                    desktop.place();
+                    desktop.signal(Signal::Woke);
+                }
+                return Some(1);
+            }
+            AGAIN => desktop.signal(Signal::OpenedAgain),
+            TRAY if l as u32 == WM_LBUTTONUP => desktop.signal(Signal::HideOrShow),
+            TRAY if l as u32 == WM_RBUTTONUP => self.open_menu(),
+            TRAY => {}
+            MENU => {
+                if let Some(id) = self.run_menu() {
+                    desktop.signal(Signal::Menu(id));
+                }
+            }
+            WM_ENDSESSION if w != 0 => {
+                // Windows is shutting down: leave the event loop, which saves the settings.
+                let _ = slint::quit_event_loop();
             }
             WM_CLOSE => return Some(0),
             _ => return None,
         }
         Some(0)
+    }
+}
+
+impl Drop for Native {
+    fn drop(&mut self) {
+        if let Some(data) = self.tray.borrow().as_ref() {
+            // SAFETY: the structure from `set_tray`.
+            unsafe { Shell_NotifyIconW(NIM_DELETE, data) };
+        }
+    }
+}
+
+/// Another app came to the front.
+unsafe extern "system" fn other_window(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
+    let island = ISLAND.try_with(|i| i.try_borrow().ok().and_then(|i| i.clone())).ok().flatten();
+    if let Some(d) = island {
+        d.raise();
+    }
+}
+
+/// Tells the copy that is already running to show itself.
+pub fn call_other_copy() {
+    let class = wide(CLASS);
+    // SAFETY: looks for a window by its class and leaves a message for it.
+    unsafe {
+        let other = FindWindowW(class.as_ptr(), null());
+        if !other.is_null() {
+            PostMessageW(other, AGAIN, 0, 0);
+        }
+    }
+}
+
+fn copy_text(text: &str, to: &mut [u16]) {
+    to.fill(0);
+    let room = to.len() - 1;
+    for (a, b) in to[..room].iter_mut().zip(text.encode_utf16()) {
+        *a = b;
+    }
+}
+
+fn tray_icon() -> HICON {
+    // SAFETY: the bitmaps have the sizes given to Windows, which copies them into the icon.
+    unsafe {
+        let size = GetSystemMetrics(SM_CXSMICON).clamp(16, 128);
+        let Some(mut canvas) = Canvas::new(size, size) else { return null_mut() };
+        for (to, c) in canvas.pixels().iter_mut().zip(super::ball(size as u32).as_chunks::<4>().0) {
+            *to = Bgra(u32::from_le_bytes([c[2], c[1], c[0], c[3]]));
+        }
+        GdiFlush();
+        let mask = CreateBitmap(size, size, 1, 1, null());
+        let info = ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: canvas.bitmap };
+        let icon = CreateIconIndirect(&info);
+        DeleteObject(mask);
+        icon
+    }
+}
+
+// ---- Settings of Windows
+
+fn read_number(path: &str, name: &str) -> Option<u32> {
+    let (path, name) = (wide(path), wide(name));
+    let (mut value, mut size) = (0u32, 4u32);
+    // SAFETY: reads at most four bytes into `value`.
+    let done = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            (&raw mut value).cast(),
+            &mut size,
+        )
+    };
+    (done == ERROR_SUCCESS).then_some(value)
+}
+
+/// Whether apps should be dark.
+pub fn dark() -> bool {
+    let theme = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    read_number(theme, "AppsUseLightTheme") == Some(0)
+}
+
+/// The colour that the person chose for Windows.
+pub fn accent() -> Option<(u8, u8, u8)> {
+    let [r, g, b, _] = read_number(r"Software\Microsoft\Windows\DWM", "AccentColor")?.to_le_bytes();
+    Some((r, g, b))
+}
+
+/// "Animation effects" is turned off in Windows.
+pub fn reduced_motion() -> bool {
+    let mut on = 1i32;
+    // SAFETY: fills in one BOOL.
+    unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) != 0 && on == 0 }
+}
+
+pub fn config_folder() -> std::path::PathBuf {
+    std::env::var_os("APPDATA").map_or_else(std::env::temp_dir, Into::into)
+}
+
+pub fn open_page(url: &str) {
+    if !url.starts_with("https://") {
+        return;
+    }
+    let (verb, url) = (wide("open"), wide(url));
+    // SAFETY: the texts live through the call.
+    unsafe { ShellExecuteW(null_mut(), verb.as_ptr(), url.as_ptr(), null(), null(), SW_SHOWNORMAL) };
+}
+
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+/// Another name than the Electron app uses, so both can be installed.
+const RUN_NAME: &str = "CricketIslandRust";
+
+pub fn starts_at_login() -> bool {
+    let (path, name) = (wide(RUN), wide(RUN_NAME));
+    // SAFETY: only asks whether the value exists.
+    unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, path.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(), null_mut(), null_mut())
+            == ERROR_SUCCESS
+    }
+}
+
+pub fn set_starts_at_login(on: bool) {
+    let (path, name) = (wide(RUN), wide(RUN_NAME));
+    let Ok(exe) = std::env::current_exe() else { return };
+    let command = wide(&format!("\"{}\"", exe.display()));
+    // SAFETY: the texts live through the calls, and the size is that of the text with its end.
+    unsafe {
+        if on {
+            let size = (command.len() * 2) as u32;
+            RegSetKeyValueW(HKEY_CURRENT_USER, path.as_ptr(), name.as_ptr(), REG_SZ, command.as_ptr().cast(), size);
+        } else {
+            RegDeleteKeyValueW(HKEY_CURRENT_USER, path.as_ptr(), name.as_ptr());
+        }
     }
 }
 

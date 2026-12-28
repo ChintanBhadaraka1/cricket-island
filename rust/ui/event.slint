@@ -26,9 +26,9 @@ export component Event inherits Rectangle {
     height: 92px;
 
     Image {
-        x: 0;
+        x: -24px; // the glow goes on beside the event, because the island is a little wider for a moment
         y: 0;
-        width: 236px;
+        width: 260px;
         height: 92px;
         source: root.paint-scene(root.data.scene, root.data.tone, root.time, root.tone);
     }

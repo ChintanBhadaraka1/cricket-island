@@ -132,16 +132,19 @@ const FALL: [f32; 4] = [0.2, 0.8, 0.4, 1.0];
 const LINEAR: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const EASE_OUT: [f32; 4] = [0.0, 0.0, 0.58, 1.0];
 
+/// The picture starts this far to the left of the event.
+const BESIDE: f32 = 24.0;
+
 /// Draws a scene `time` seconds after its start. The result covers the left part of the island.
 pub fn scene(which: Scene, tone: Color, ink: Color, time: f32, px: f32) -> Image {
-    let mut p = Painter::new(236.0, 92.0, px);
+    let mut p = Painter::new(BESIDE + 236.0, 92.0, px);
     let wash = ease(along(time, 0.0, 1.1), EASE_OUT);
     p.alpha = if wash < 0.4 { wash / 0.4 } else { 1.0 - (wash - 0.4) / 0.6 * 0.45 };
     let spread = 0.3 + 0.7 * wash;
-    p.glow((70.0, 46.0), 160.0 * spread, 104.0, tone.with_alpha(0.46));
+    p.glow((BESIDE + 70.0, 46.0), 160.0 * spread, 104.0, tone.with_alpha(0.46));
     p.alpha = 1.0;
     // The drawings are 120 x 78 units and shown a little larger.
-    p.place((14.0, 4.4), 0.0, 1.0667, |p| match which {
+    p.place((BESIDE + 14.0, 4.4), 0.0, 1.0667, |p| match which {
         Scene::Six => six(p, tone, time),
         Scene::Four => four(p, tone, ink, time),
         Scene::Wicket => wicket(p, tone, ink, time),

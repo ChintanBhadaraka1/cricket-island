@@ -1,6 +1,6 @@
 //! The event loop and window that Windows and Linux share. `system` holds the calls for each of them.
 
-use super::{Stage, system::Native};
+use super::{Item, Signal, Stage, system::Native};
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, SoftwareRenderer, TargetPixel,
 };
@@ -38,6 +38,7 @@ impl TargetPixel for Bgra {
     }
 }
 
+type Listener = Rc<dyn Fn(Signal)>;
 type Job = Box<dyn FnOnce() + Send>;
 
 /// Work handed over by other threads.
@@ -78,6 +79,7 @@ pub struct Inner {
     /// Set while a frame is drawn or jobs run, because a menu's own message loop can call `turn` again.
     busy: Cell<bool>,
     placed: RefCell<Option<super::Area>>,
+    listener: RefCell<Option<Listener>>,
 }
 
 impl Desktop {
@@ -93,6 +95,7 @@ impl Desktop {
             visible: Cell::new(false),
             busy: Cell::new(false),
             placed: RefCell::default(),
+            listener: RefCell::default(),
         }));
         desktop.0.native.attach(&desktop);
         slint::platform::set_platform(Box::new(desktop.clone())).map_err(|e| PlatformError::Other(e.to_string()))?;
@@ -140,6 +143,35 @@ impl Desktop {
             self.0.native.set_visible(on);
             self.0.window.request_redraw();
         }
+    }
+
+    pub fn listen(&self, to: impl Fn(Signal) + 'static) {
+        self.0.listener.replace(Some(Rc::new(to)));
+    }
+    pub fn signal(&self, what: Signal) {
+        let listener = self.0.listener.borrow().clone();
+        if let Some(f) = listener {
+            f(what);
+        }
+    }
+    /// Adds the tray ball.
+    pub fn set_tray(&self) {
+        self.0.native.set_tray();
+    }
+    pub fn set_menu(&self, items: Vec<Item>) {
+        self.0.native.set_menu(items);
+    }
+    pub fn set_tip(&self, text: &str) {
+        self.0.native.set_tip(text);
+    }
+    /// Opens the menu at the pointer, a moment later.
+    #[cfg(windows)]
+    pub fn open_menu(&self) {
+        self.0.native.open_menu();
+    }
+    /// Puts the island above other windows that also want to stay on top.
+    pub fn raise(&self) {
+        self.0.native.raise();
     }
 
     /// Runs what is due: work from other threads, timers, animations, and a new frame if something changed.

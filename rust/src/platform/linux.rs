@@ -1,7 +1,7 @@
 //! Linux: a plain X11 window, which under Wayland runs through XWayland. Wayland itself doesn't let an app place its own
 //! window or keep it on top.
 
-use super::{Area, desktop::Bgra, desktop::Desktop};
+use super::{Area, Item, Signal, bus, desktop::Bgra, desktop::Desktop};
 use slint::LogicalPosition;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, SoftwareRenderer};
 use slint::platform::{PointerEventButton, WindowEvent};
@@ -9,7 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::{Event, randr::ConnectionExt as _, shape, xproto::*};
 use x11rb::rust_connection::RustConnection;
@@ -22,6 +22,23 @@ x11rb::atom_manager! {
         _NET_WM_STATE, _NET_WM_STATE_ABOVE, _NET_WM_STATE_SKIP_TASKBAR, _NET_WM_STATE_SKIP_PAGER, _NET_WM_STATE_STICKY,
         _MOTIF_WM_HINTS,
     }
+}
+
+thread_local! {
+    /// Signals from other threads find the island here.
+    static ISLAND: RefCell<Option<Desktop>> = const { RefCell::new(None) };
+}
+
+/// Passes a signal on to the island, from any thread.
+pub fn send(what: Signal) {
+    let _ = slint::invoke_from_event_loop(move || {
+        // In a turn of its own, so the app isn't busy
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            if let Some(d) = ISLAND.with_borrow(Clone::clone) {
+                d.signal(what);
+            }
+        });
+    });
 }
 
 pub struct Native {
@@ -37,6 +54,12 @@ pub struct Native {
     placed: Cell<Area>,
     wake_read: OwnedFd,
     wake_write: Arc<OwnedFd>,
+    tray: RefCell<Option<bus::Tray>>,
+    menu: RefCell<(Vec<Item>, String)>,
+    /// The keys P and I on this keyboard
+    keys: [u8; 2],
+    compositor: Atom,
+    raised: Cell<Option<Instant>>,
 }
 
 type Fail<T> = Result<T, Box<dyn std::error::Error>>;
@@ -66,7 +89,8 @@ impl Native {
             | EventMask::POINTER_MOTION
             | EventMask::BUTTON_PRESS
             | EventMask::BUTTON_RELEASE
-            | EventMask::LEAVE_WINDOW;
+            | EventMask::LEAVE_WINDOW
+            | EventMask::VISIBILITY_CHANGE;
         let look = CreateWindowAux::new()
             .border_pixel(0)
             .colormap(colormap)
@@ -114,6 +138,11 @@ impl Native {
             .ok()
             .and_then(|db| db.get_value::<f32>("Xft.dpi", "").ok().flatten())
             .map_or(1.0, |dpi| (dpi / 96.0).clamp(0.75, 4.0));
+        // Told when panels move, or when the screen changes
+        x.change_window_attributes(root, &ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE))?;
+        x.randr_select_input(root, x11rb::protocol::randr::NotifyMask::SCREEN_CHANGE)?;
+        let keys = grab_keys(&x, root).unwrap_or_default();
+        let compositor = x.intern_atom(false, format!("_NET_WM_CM_S{number}").as_bytes())?.reply()?.atom;
         x.flush()?;
 
         let mut ends = [0; 2];
@@ -137,10 +166,42 @@ impl Native {
             placed: Cell::default(),
             wake_read,
             wake_write,
+            tray: RefCell::default(),
+            menu: RefCell::default(),
+            keys,
+            compositor,
+            raised: Cell::default(),
         })
     }
 
-    pub fn attach(&self, _: &Desktop) {}
+    pub fn attach(&self, desktop: &Desktop) {
+        ISLAND.set(Some(desktop.clone()));
+    }
+
+    pub fn raise(&self) {
+        self.raised.set(Some(Instant::now()));
+        let _ = self.x.configure_window(self.win, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE));
+        let _ = self.x.flush();
+    }
+
+    pub fn set_tray(&self) {
+        self.tray.replace(Some(bus::Tray::open()));
+        bus::watch();
+    }
+    fn show_tray(&self) {
+        if let Some(t) = self.tray.borrow().as_ref() {
+            let (items, tip) = self.menu.borrow().clone();
+            t.show(items, tip);
+        }
+    }
+    pub fn set_tip(&self, text: &str) {
+        self.menu.borrow_mut().1 = text.into();
+        self.show_tray();
+    }
+    pub fn set_menu(&self, items: Vec<Item>) {
+        self.menu.borrow_mut().0 = items;
+        self.show_tray();
+    }
 
     pub fn scale(&self) -> f32 {
         self.scale
@@ -191,9 +252,33 @@ impl Native {
         }
         renderer.render(&mut pixels, area.width as usize);
         renderer.set_repaint_buffer_type(RepaintBufferType::ReusedBuffer);
+        if !self.has_compositor() {
+            self.cut_out(&pixels, area);
+        }
         if let Err(e) = self.send(&pixels, area, moved) {
             eprintln!("Can't paint: {e}");
         }
+    }
+
+    fn has_compositor(&self) -> bool {
+        let owner = self.x.get_selection_owner(self.compositor).ok().and_then(|c| c.reply().ok());
+        owner.is_some_and(|o| o.owner != x11rb::NONE)
+    }
+
+    /// Without a compositor nothing is see-through, so cut the window to the island, row by row.
+    fn cut_out(&self, pixels: &[Bgra], area: Area) {
+        let solid = |p: &Bgra| p.0 >> 24 > 150;
+        let rows: Vec<Rectangle> = pixels
+            .chunks_exact(area.width as usize)
+            .enumerate()
+            .filter_map(|(y, row)| {
+                let (from, to) = (row.iter().position(solid)?, row.iter().rposition(solid)?);
+                Some(Rectangle { x: from as i16, y: y as i16, width: (to - from + 1) as u16, height: 1 })
+            })
+            .collect();
+        let (set, kind) = (shape::SO::SET, shape::SK::BOUNDING);
+        let _ =
+            shape::ConnectionExt::shape_rectangles(&self.x, set, kind, ClipOrdering::YX_BANDED, self.win, 0, 0, &rows);
     }
 
     fn send(&self, pixels: &[Bgra], area: Area, moved: bool) -> Fail<()> {
@@ -258,7 +343,7 @@ impl Native {
         LogicalPosition::new(x as f32 / self.scale, y as f32 / self.scale)
     }
 
-    fn handle(&self, event: Event, _desktop: &Desktop) {
+    fn handle(&self, event: Event, desktop: &Desktop) {
         let window = &self.window;
         match event {
             Event::Expose(e) if e.count == 0 => {
@@ -270,6 +355,16 @@ impl Native {
             }
             Event::LeaveNotify(e) if e.mode == NotifyMode::NORMAL || e.mode == NotifyMode::UNGRAB => {
                 window.dispatch_event(WindowEvent::PointerExited);
+            }
+            Event::KeyPress(e) if e.detail == self.keys[0] => desktop.signal(Signal::PauseOrResume),
+            Event::KeyPress(e) if e.detail == self.keys[1] => desktop.signal(Signal::HideOrShow),
+            Event::PropertyNotify(e) if e.atom == self.atoms._NET_WORKAREA => desktop.place(),
+            Event::RandrScreenChangeNotify(_) => desktop.place(),
+            // Another window covers the island: claim the top again, but don't fight over it
+            Event::VisibilityNotify(e) if e.state != Visibility::UNOBSCURED => {
+                if self.raised.get().is_none_or(|t| t.elapsed() > Duration::from_secs(2)) {
+                    self.raise();
+                }
             }
             Event::ButtonPress(e) => {
                 let position = self.at(e.event_x, e.event_y);
@@ -319,11 +414,104 @@ impl Native {
     }
 }
 
+/// Asks for Ctrl+Alt+P and Ctrl+Alt+I in every app, also with Caps Lock or Num Lock on. Returns the codes of both keys.
+fn grab_keys(x: &RustConnection, root: Window) -> Fail<[u8; 2]> {
+    let (low, high) = (x.setup().min_keycode, x.setup().max_keycode);
+    let map = x.get_keyboard_mapping(low, high - low + 1)?.reply()?;
+    let per_key = (map.keysyms_per_keycode as usize).max(1);
+    let code = |sym: u32| {
+        let at = map.keysyms.chunks(per_key).position(|k| k.contains(&sym));
+        at.map_or(0, |i| low + i as u8)
+    };
+    let keys = [code('p' as u32), code('i' as u32)];
+    for key in keys.into_iter().filter(|k| *k != 0) {
+        for locks in [ModMask::default(), ModMask::LOCK, ModMask::M2, ModMask::LOCK | ModMask::M2] {
+            let with = ModMask::CONTROL | ModMask::M1 | locks;
+            // If another app has the shortcut already, it just doesn't work here.
+            x.grab_key(false, root, with, key, GrabMode::ASYNC, GrabMode::ASYNC)?.ignore_error();
+        }
+    }
+    Ok(keys)
+}
+
 fn button(n: u8) -> Option<PointerEventButton> {
     match n {
         1 => Some(PointerEventButton::Left),
         2 => Some(PointerEventButton::Middle),
         3 => Some(PointerEventButton::Right),
         _ => None,
+    }
+}
+
+// ---- Settings of the system
+
+pub fn dark() -> bool {
+    bus::wishes().dark
+}
+pub fn accent() -> Option<(u8, u8, u8)> {
+    bus::wishes().accent
+}
+pub fn reduced_motion() -> bool {
+    bus::wishes().calm
+}
+
+pub fn config_folder() -> std::path::PathBuf {
+    let own = std::env::var_os("XDG_CONFIG_HOME").filter(|p| !p.is_empty()).map(std::path::PathBuf::from);
+    own.or_else(|| Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".config")))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+pub fn open_page(url: &str) {
+    if url.starts_with("https://")
+        && let Ok(mut child) = std::process::Command::new("xdg-open").arg(url).spawn()
+    {
+        std::thread::spawn(move || child.wait());
+    }
+}
+
+/// The desktop starts what has a file in this folder.
+fn startup_file() -> std::path::PathBuf {
+    config_folder().join("autostart").join("cricket-island-rust.desktop")
+}
+pub fn starts_at_login() -> bool {
+    startup_file().exists()
+}
+pub fn set_starts_at_login(on: bool) {
+    let file = startup_file();
+    let done = if on { write_startup(&file) } else { std::fs::remove_file(&file) };
+    if let Err(e) = done {
+        eprintln!("Can't change the start at login: {e}");
+    }
+}
+fn write_startup(file: &std::path::Path) -> std::io::Result<()> {
+    // An AppImage runs from a temporary place, so use the file that was opened.
+    let own = std::env::var_os("APPIMAGE").map(std::path::PathBuf::from);
+    let exe = own.map_or_else(std::env::current_exe, Ok)?;
+    std::fs::create_dir_all(file.parent().unwrap_or(std::path::Path::new(".")))?;
+    std::fs::write(file, startup_entry(&exe.to_string_lossy()))
+}
+fn startup_entry(exe: &str) -> String {
+    let mut quoted = String::new();
+    for c in exe.chars() {
+        match c {
+            '"' | '`' | '$' | '\\' => quoted.extend(['\\', '\\', c]),
+            '%' => quoted.push_str("%%"),
+            c => quoted.push(c),
+        }
+    }
+    // TryExec: the desktop skips this file once the app has been removed
+    format!(
+        "[Desktop Entry]\nType=Application\nName=Cricket Island\nExec=\"{quoted}\"\nTryExec={exe}\nIcon=cricket-island\nTerminal=false\n"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_startup_file_quotes_the_path() {
+        let text = startup_entry("/home/a b/100%/$x");
+        assert!(text.contains("Exec=\"/home/a b/100%%/\\\\$x\"\n"), "{text}");
     }
 }

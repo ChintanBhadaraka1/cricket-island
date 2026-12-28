@@ -58,13 +58,6 @@ pub enum Mode {
     Only(Source),
 }
 impl Mode {
-    pub fn read(name: &str) -> Self {
-        match name {
-            "espn" => Mode::Only(Source::Espn),
-            "sportscore" => Mode::Only(Source::SportScore),
-            _ => Mode::Auto,
-        }
-    }
     fn order(self) -> Vec<Source> {
         match self {
             Mode::Auto => SOURCES.to_vec(),
@@ -149,7 +142,6 @@ pub struct Scored {
     pub updated: i64,
     pub wait: i64,
     pub source: Source,
-    pub backup: bool,
 }
 
 #[derive(Default)]
@@ -386,7 +378,7 @@ impl Api {
         Ok(chosen.refs[i].is_some())
     }
 
-    fn ask(&self, source: Source, chosen: &mut Chosen, first: Source) -> Result<Option<Scored>, Fail> {
+    fn ask(&self, source: Source, chosen: &mut Chosen) -> Result<Option<Scored>, Fail> {
         if !self.locate(source, chosen)? {
             return Ok(None);
         }
@@ -397,7 +389,7 @@ impl Api {
             None => return Ok(None),
         };
         self.state().health[source as usize] = Health::default();
-        Ok(Some(Scored { data, updated, wait, source, backup: source != first }))
+        Ok(Some(Scored { data, updated, wait, source }))
     }
 
     pub fn score(&self, chosen: &mut Chosen) -> Result<Scored, Fail> {
@@ -417,9 +409,9 @@ impl Api {
         queue.extend(order.iter().copied().filter(resting));
         let (mut error, mut limit) = (None, i64::MAX);
         for source in queue {
-            match self.ask(source, chosen, order[0]) {
+            match self.ask(source, chosen) {
                 Ok(Some(r)) if source == order[0] && order.len() > 1 => {
-                    return Ok(self.not_frozen(r, chosen, order[1], order[0]));
+                    return Ok(self.not_frozen(r, chosen, order[1]));
                 }
                 Ok(Some(r)) => return Ok(r),
                 Ok(None) => {
@@ -446,7 +438,7 @@ impl Api {
     }
 
     /// No new ball for three minutes in a live match: see whether the backup has moved on.
-    fn not_frozen(&self, r: Scored, chosen: &mut Chosen, other: Source, first: Source) -> Scored {
+    fn not_frozen(&self, r: Scored, chosen: &mut Chosen, other: Source) -> Scored {
         let (p, now) = (progress(&r.data), self.world.now());
         if p != chosen.progress {
             (chosen.progress, chosen.moved_at) = (p, now);
@@ -457,7 +449,7 @@ impl Api {
             return r;
         }
         chosen.peek_at = now;
-        match self.ask(other, chosen, first) {
+        match self.ask(other, chosen) {
             Ok(Some(b)) if progress(&b.data) > p => {
                 self.state().health[r.source as usize].retry_at = now + 2 * MIN;
                 b
@@ -685,7 +677,7 @@ mod tests {
         tracker.update(&mut t.snap());
         t.feeds().balls = four_balls();
         let r = t.score().unwrap();
-        assert_eq!((r.source, r.backup), (Source::Espn, false));
+        assert_eq!(r.source, Source::Espn);
         let mut s = normalize(&r.data);
         let ev = tracker.update(&mut s);
         let cur = &s.innings[0];
@@ -777,7 +769,7 @@ mod tests {
         let mut t = start();
         t.feeds().espn = Down::Broken;
         let r = t.score().unwrap();
-        assert_eq!((r.source, r.backup), (Source::SportScore, true));
+        assert_eq!(r.source, Source::SportScore);
         t.feeds().espn = Down::No;
         let n = t.feeds().calls;
         assert_eq!(t.source(), Source::SportScore); // still resting: goes straight to the backup

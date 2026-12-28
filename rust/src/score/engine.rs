@@ -76,13 +76,6 @@ impl Side {
             Side::Away => Side::Home,
         }
     }
-    pub fn read(text: &str) -> Option<Self> {
-        match text {
-            "home" => Some(Side::Home),
-            "away" => Some(Side::Away),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

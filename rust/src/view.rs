@@ -2,11 +2,14 @@
 //! list of matches.
 
 use crate::core::News;
+use crate::platform::Item;
 use crate::scenes::{self, Scene, Skyline, Tones};
 use crate::score::api::{Entry, Source};
 use crate::score::engine::{Ball as Delivery, Innings, Kind, Moment, On, Rgb, Side, Snapshot, Status, What};
 use crate::score::time;
-use crate::{Ball, CardData, EventData, Island, MatchRow, PillData, PlayerRow, TeamRow, Theme, View as Shown, glass};
+use crate::{
+    Ball, CardData, EventData, Island, MatchRow, MenuRow, PillData, PlayerRow, TeamRow, Theme, View as Shown, glass,
+};
 use chrono::{DateTime, Local, TimeZone};
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -43,6 +46,7 @@ pub struct View {
     last_ball: String,
     queue: VecDeque<Moment>,
     playing: bool,
+    menu: bool,
     chart: Rc<RefCell<(Skyline, Color)>>,
     chart_number: i32,
 }
@@ -119,6 +123,7 @@ impl View {
             last_ball: String::new(),
             queue: VecDeque::new(),
             playing: false,
+            menu: false,
             chart,
             chart_number: 0,
         }
@@ -256,6 +261,7 @@ impl View {
             return Later::Nothing;
         }
         self.hover = on;
+        self.menu &= on;
         if !on && !self.ui.get_busy() {
             self.answered("");
         }
@@ -264,7 +270,9 @@ impl View {
     }
 
     fn arrange(&self) {
-        self.ui.set_view(if self.picking {
+        self.ui.set_view(if self.menu {
+            Shown::Menu
+        } else if self.picking {
             Shown::Picker
         } else if self.playing {
             Shown::Event
@@ -275,9 +283,30 @@ impl View {
         });
     }
 
+    /// Shows the menu inside the island.
+    pub fn show_menu(&mut self, on: bool) {
+        self.menu = on;
+        self.arrange();
+    }
+    pub fn set_menu(&self, items: &[Item]) {
+        let row =
+            |id: u32, label: &str, value: &str| MenuRow { id: id as i32, label: label.into(), value: value.into() };
+        let rows = items.iter().map(|i| match i {
+            Item::Line => row(0, "", ""),
+            Item::Entry { id, label, .. } => row(*id, label, ""),
+            Item::Tick { id, label, on } => row(*id, label, if *on { "On" } else { "Off" }),
+            Item::Choice { label, options } => {
+                let now = options.iter().position(|o| o.2).unwrap_or(0);
+                let next = options[(now + 1) % options.len()].0;
+                row(next, label, &options[now].1)
+            }
+        });
+        self.ui.set_menu_rows(model(rows.collect()));
+    }
+
     /// Plays the next moment, if there is one. Moments wait while someone is reading the card.
     pub fn next_moment(&mut self) -> Later {
-        let ready = !self.paused && !self.picking && !self.hover;
+        let ready = !self.paused && !self.picking && !self.hover && !self.menu;
         let next = if ready { self.queue.pop_front() } else { None };
         self.playing = next.is_some();
         let Some(m) = next else {

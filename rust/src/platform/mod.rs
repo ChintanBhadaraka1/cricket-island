@@ -5,12 +5,16 @@
 //! island. macOS uses Slint's winit backend.
 
 pub mod headless;
+pub mod single;
 
 #[cfg(any(windows, target_os = "linux"))]
 mod desktop;
 #[cfg(any(windows, target_os = "linux"))]
 pub use desktop::Desktop;
 
+#[cfg(target_os = "linux")]
+#[path = "linux_bus.rs"]
+mod bus;
 #[cfg(target_os = "linux")]
 #[path = "linux.rs"]
 mod system;
@@ -23,6 +27,72 @@ mod system;
 
 #[cfg(target_os = "macos")]
 pub use system::Desktop;
+
+pub use system::{accent, config_folder, dark, open_page, reduced_motion, set_starts_at_login, starts_at_login};
+
+/// Something that happened outside the island.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Signal {
+    /// An entry of the menu, by its number.
+    Menu(u32),
+    /// The tray ball was clicked, or Ctrl+Alt+I was pressed.
+    HideOrShow,
+    /// Ctrl+Alt+P
+    PauseOrResume,
+    /// The PC is awake again.
+    Woke,
+    /// The app was opened a second time.
+    OpenedAgain,
+    /// The system's theme or accent colour changed.
+    Theme,
+}
+
+/// One entry of the menu.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Item {
+    Entry {
+        id: u32,
+        label: String,
+        keys: &'static str,
+    },
+    Tick {
+        id: u32,
+        label: String,
+        on: bool,
+    },
+    /// A list in which one entry is chosen.
+    Choice {
+        label: String,
+        options: Vec<(u32, String, bool)>,
+    },
+    Line,
+}
+
+/// The red cricket ball for the tray, as red, green, blue and alpha.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn ball(size: u32) -> Vec<u8> {
+    let half = size as f32 / 2.0;
+    let mut out = Vec::with_capacity((size * size * 4) as usize);
+    for y in 0..size {
+        for x in 0..size {
+            let (x, y) = ((x as f32 + 0.5 - half) / half, (y as f32 + 0.5 - half) / half);
+            let far = x.hypot(y);
+            let cover = ((0.94 - far) * half + 0.5).clamp(0.0, 1.0);
+            // The seam runs across, with a line of stitches on both sides
+            let across = (x - y).abs() / std::f32::consts::SQRT_2 * half;
+            let seam = (half * 0.11 + 0.5 - across).clamp(0.0, 1.0);
+            let light = (1.0 - (x + 0.4).hypot(y + 0.4) * 0.55).clamp(0.0, 1.0) * 34.0;
+            let part = |base: f32, line: f32| (base + (line - base) * seam) as u8;
+            out.extend([
+                part((214.0 + light).min(255.0), 250.0),
+                part(48.0 + light, 240.0),
+                part(58.0 + light, 235.0),
+                (cover * 255.0) as u8,
+            ]);
+        }
+    }
+    out
+}
 
 /// The corner or edge of the screen that the island is attached to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

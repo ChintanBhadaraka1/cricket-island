@@ -451,7 +451,7 @@ mod tests {
         let head = Headline { runs, wickets: 0, balls: 30, super_over: false };
         let data =
             Match { id: "m".into(), home: "India".into(), status, home_innings: vec![head], ..Default::default() };
-        Ok(Scored { data, updated: 0, wait: 5000, source: Source::Espn, backup: false })
+        Ok(Scored { data, updated: 0, wait: 5000, source: Source::Espn })
     }
     const NOW: i64 = 1_800_000_000_000;
 
