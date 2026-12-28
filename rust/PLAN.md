@@ -27,7 +27,7 @@ First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer)
 
 ## Progress
 
-One item is one run. Take the first one that is not ticked.
+Take the first item that is not ticked, push it, then go on with the next. The owner wants a version to try on Windows by 06:00 India time on 29 Dec 2026, so everything Windows needs comes before Linux and macOS.
 
 ### Phase 1: base
 - [ ] 1.1 Crate in `rust/` with a size-focused release profile, a static pill window (no frame, on top, not in the taskbar where possible, top centre), and a `--screenshot <file>` option that renders a named view to PNG for checking in the cloud
@@ -56,13 +56,14 @@ One item is one run. Take the first one that is not ticked.
 
 ### Phase 6: each system
 - [ ] 6.1 Windows: staying on top, not taking focus, glass look, start with Windows, program icon, no console window
-- [ ] 6.2 Linux: X11 and XWayland, start at login, desktop file
-- [ ] 6.3 macOS: menu bar, staying on top, no Dock icon, place below the notch
+- [ ] 6.2 Windows setup file in the workflow, as an artifact and not a release, installed beside the Electron app without touching it. Short `rust/README.md` on how to get and start it
+- [ ] 6.3 Linux: X11 and XWayland, start at login, desktop file
+- [ ] 6.4 macOS: menu bar, staying on top, no Dock icon, place below the notch
 
 ### Phase 7: ready to try
 - [ ] 7.1 Size, RAM and idle CPU pass: remove unused crates and features, write the measurements in `rust/README.md`
-- [ ] 7.2 Installers in the workflow: Windows setup file, .deb and AppImage, macOS app in a zip. Artifacts only, no release
-- [ ] 7.3 Final review against every feature in the main `README.md`, fix what is missing, write `rust/README.md`, check licences and credits
+- [ ] 7.2 Linux and macOS files in the workflow: .deb and AppImage, macOS app in a zip. Artifacts only, no release
+- [ ] 7.3 Final review against every feature in the main `README.md`, fix what is missing, finish `rust/README.md`, check licences and credits
 
 ## Assumptions
 
