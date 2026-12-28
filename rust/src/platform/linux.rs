@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::{Event, randr::ConnectionExt as _, shape, xproto::*};
@@ -62,6 +63,16 @@ pub struct Native {
     raised: Cell<Option<Instant>>,
 }
 
+/// Logging out or shutting down asks the app to end. It leaves the event loop, which saves the settings.
+static ENDED: AtomicBool = AtomicBool::new(false);
+static END: AtomicI32 = AtomicI32::new(-1);
+
+extern "C" fn end(_: libc::c_int) {
+    ENDED.store(true, Ordering::SeqCst);
+    // SAFETY: `write` is allowed in a signal handler.
+    unsafe { libc::write(END.load(Ordering::SeqCst), [1u8].as_ptr().cast(), 1) };
+}
+
 type Fail<T> = Result<T, Box<dyn std::error::Error>>;
 
 impl Native {
@@ -89,6 +100,7 @@ impl Native {
             | EventMask::POINTER_MOTION
             | EventMask::BUTTON_PRESS
             | EventMask::BUTTON_RELEASE
+            | EventMask::ENTER_WINDOW
             | EventMask::LEAVE_WINDOW
             | EventMask::VISIBILITY_CHANGE;
         let look = CreateWindowAux::new()
@@ -153,6 +165,12 @@ impl Native {
             }
             (OwnedFd::from_raw_fd(ends[0]), Arc::new(OwnedFd::from_raw_fd(ends[1])))
         };
+        END.store(wake_write.as_raw_fd(), Ordering::SeqCst);
+        // SAFETY: `end` only does what is allowed in a signal handler.
+        unsafe {
+            libc::signal(libc::SIGTERM, end as *const () as libc::sighandler_t);
+            libc::signal(libc::SIGINT, end as *const () as libc::sighandler_t);
+        }
         Ok(Self {
             x,
             root,
@@ -330,6 +348,9 @@ impl Native {
         let mut bin = [0u8; 64];
         // SAFETY: reads into a buffer of the given size from a descriptor we own.
         while unsafe { libc::read(self.wake_read.as_raw_fd(), bin.as_mut_ptr().cast(), bin.len()) } > 0 {}
+        if ENDED.load(Ordering::SeqCst) {
+            return false;
+        }
         loop {
             match self.x.poll_for_event() {
                 Ok(Some(e)) => self.handle(e, desktop),
@@ -351,6 +372,10 @@ impl Native {
                 window.request_redraw();
             }
             Event::MotionNotify(e) => {
+                window.dispatch_event(WindowEvent::PointerMoved { position: self.at(e.event_x, e.event_y) });
+            }
+            // Also comes, right after a leave, when the window changes under a pointer that stands still
+            Event::EnterNotify(e) => {
                 window.dispatch_event(WindowEvent::PointerMoved { position: self.at(e.event_x, e.event_y) });
             }
             Event::LeaveNotify(e) if e.mode == NotifyMode::NORMAL || e.mode == NotifyMode::UNGRAB => {

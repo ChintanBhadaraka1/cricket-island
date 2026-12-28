@@ -47,8 +47,8 @@ pub trait Host {
     /// Calls `Core::due` once after this many milliseconds. Replaces an earlier call; None cancels it.
     fn wake_in(&mut self, ms: Option<i64>);
     fn show_window(&mut self, on: bool);
-    /// Something that belongs in the settings has changed.
-    fn changed(&mut self);
+    /// Something that belongs in the settings has changed. `soon`: the person did it, so don't lose it.
+    fn changed(&mut self, soon: bool);
 }
 
 /// The followed match, as it is kept over a restart.
@@ -169,7 +169,7 @@ impl Core {
     /// The person asked for the list, so the match isn't picked up again after a restart.
     pub fn leave(&mut self, host: &mut impl Host) {
         self.last = None;
-        host.changed();
+        host.changed(true);
         self.pick(host);
     }
     /// SportScore's free use asks for a link wherever its data is shown.
@@ -187,7 +187,7 @@ impl Core {
         }
     }
     pub fn listed(&mut self, host: &mut impl Host, session: u64, answer: Result<Vec<Entry>, Fail>) {
-        host.changed(); // the number of calls today
+        host.changed(false); // the number of calls today
         if !self.choosing(session) {
             return;
         }
@@ -217,7 +217,7 @@ impl Core {
         let (refs, teams, time) = (chosen.refs.clone(), chosen.teams.clone(), chosen.time.clone());
         self.last = Some(Last { refs, teams, time, at: self.api.now() });
         self.following = Following::Match(Arc::new(Mutex::new(chosen)));
-        host.changed();
+        host.changed(true);
         host.tell(News::Connecting);
         self.poll(host);
     }
@@ -235,7 +235,7 @@ impl Core {
     }
 
     pub fn scored(&mut self, host: &mut impl Host, session: u64, answer: Result<Scored, Fail>) {
-        host.changed(); // the number of calls today
+        host.changed(false); // the number of calls today
         if self.inflight == Some(session) {
             self.inflight = None;
         }
@@ -436,7 +436,7 @@ mod tests {
         fn show_window(&mut self, on: bool) {
             self.shown = on;
         }
-        fn changed(&mut self) {}
+        fn changed(&mut self, _: bool) {}
     }
 
     fn core(last: Option<Last>) -> (Core, Log, Arc<Clock>) {

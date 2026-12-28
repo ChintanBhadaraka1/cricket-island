@@ -103,9 +103,10 @@ impl Host for Parts {
     }
 
     /// Saves in a while, so that following a match doesn't write to the disk after every ball.
-    fn changed(&mut self) {
-        if !self.save.running() {
-            self.save.start(TimerMode::SingleShot, Duration::from_secs(60), || with(|core, p| p.save_now(core)));
+    fn changed(&mut self, soon: bool) {
+        if soon || !self.save.running() {
+            let wait = Duration::from_secs(if soon { 1 } else { 60 });
+            self.save.start(TimerMode::SingleShot, wait, || with(|core, p| p.save_now(core)));
         }
     }
 }

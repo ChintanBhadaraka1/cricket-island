@@ -12,7 +12,7 @@ using System; using System.Runtime.InteropServices;
 public static class W {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, IntPtr t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
@@ -28,9 +28,9 @@ public static class W {
 $failed = 0
 function Check($what, $ok) { if ($ok) { "ok: $what" } else { $script:failed++; "FAILED: $what" } }
 function Wait-Until($test, $tries = 40) { for ($i = 0; $i -lt $tries; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }; $false }
-function Island { [W]::FindWindow('CricketIslandWindow', $null) }
+function Island { [W]::FindWindow('CricketIslandWindow', [IntPtr]::Zero) }
 function Place { $r = New-Object W+RECT; [W]::GetWindowRect((Island), [ref]$r) | Out-Null; $r }
-function Menu-Open { [W]::IsWindowVisible([W]::FindWindow('#32768', $null)) }
+function Menu-Open { [W]::IsWindowVisible([W]::FindWindow('#32768', [IntPtr]::Zero)) }
 function Shortcut($key) { foreach ($k in 0x11, 0x12, $key) { [W]::keybd_event($k, 0, 0, 0) }; foreach ($k in $key, 0x12, 0x11) { [W]::keybd_event($k, 0, 2, 0) } }
 function Key($key) { [W]::keybd_event($key, 0, 0, 0); [W]::keybd_event($key, 0, 2, 0) }
 function Picture($name) {

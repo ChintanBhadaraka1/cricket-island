@@ -42,3 +42,18 @@ impl World for Internet {
         SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Shows that HTTPS works on this system, with a site that has nothing to do with scores. It needs the internet, so
+    /// it only runs when asked for: `cargo test -- --ignored`.
+    #[test]
+    #[ignore = "needs the internet"]
+    fn https_works() {
+        let r = Internet::new().get("https://github.com/robots.txt", Duration::from_secs(20)).unwrap();
+        assert_eq!(r.status, 200);
+        assert!(!r.body.is_empty());
+    }
+}
