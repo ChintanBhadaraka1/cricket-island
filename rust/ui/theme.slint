@@ -2,6 +2,18 @@
 export global Theme {
     in property <bool> dark: true;
     in property <string> font;
+    // The system asks for less movement
+    in property <bool> calm;
+    in property <color> accent: #4c8dff;
+
     out property <color> ink: dark ? #ffffff : #111114;
     out property <color> soft: dark ? rgba(255, 255, 255, 0.74) : rgba(17, 17, 20, 0.76);
+    out property <color> line: dark ? rgba(255, 255, 255, 0.15) : rgba(0, 0, 0, 0.13);
+    out property <color> fill: dark ? rgba(255, 255, 255, 0.13) : rgba(0, 0, 0, 0.075);
+    out property <color> fill2: dark ? rgba(255, 255, 255, 0.24) : rgba(0, 0, 0, 0.15);
+    out property <color> gold: dark ? #ffd45e : #8f5a00;
+    out property <color> on-gold: dark ? #2b1d00 : #ffffff;
+    out property <color> green: dark ? #6fe39a : #0f7037;
+    out property <color> red: dark ? #ff8d8a : #c0242b;
+    out property <color> live: dark ? #ff5a55 : #dc2f35;
 }

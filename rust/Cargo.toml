@@ -9,14 +9,23 @@ repository = "https://github.com/ChintanBhadaraka1/cricket-island"
 publish = false
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std", "renderer-software"] }
+ureq = { version = "3", default-features = false, features = ["gzip"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 libc = "0.2"
 x11rb = { version = "0.13", default-features = false, features = ["shape", "randr", "resource_manager"] }
 
+# Windows and macOS bring their own TLS, which keeps the program small.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+
 [target.'cfg(windows)'.dependencies]
+ureq = { version = "3", default-features = false, features = ["win-system-proxy"] }
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Graphics_Dwm",

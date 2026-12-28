@@ -1,5 +1,29 @@
 import { Theme } from "theme.slint";
-export { Theme }
+import { Ball } from "parts.slint";
+import { Pill, PillData } from "pill.slint";
+import { Card, CardData, PlayerRow, TeamRow } from "card.slint";
+import { MatchRow, Picker } from "picker.slint";
+import { Event, EventData } from "event.slint";
+export { Theme, Ball, PillData, CardData, PlayerRow, TeamRow, MatchRow, EventData }
+
+export enum View {
+    pill,
+    card,
+    event,
+    picker,
+}
+
+// Shows one view: the new one fades in just after the old one has gone.
+component Layer inherits Rectangle {
+    in property <bool> on;
+    visible: self.opacity > 0;
+    opacity: on ? 1 : 0;
+    animate opacity {
+        duration: Theme.calm ? 0ms : root.on ? 220ms : 120ms;
+        delay: Theme.calm ? 0ms : root.on ? 100ms : 0ms;
+    }
+    @children
+}
 
 // The window is the island plus room for its shadow. Rust sets its size and place.
 export component Island inherits Window {
@@ -9,37 +33,153 @@ export component Island inherits Window {
     default-font-family: Theme.font;
     default-font-size: 13px;
 
-    // Paints the glass for the whole window: size of the window, then the island in it, all in real pixels.
-    pure callback paint-glass(float, float, float, float, float, float, float, bool) -> image;
-    property <float> pixels: 1px / 1phx; // real pixels per logical pixel
-    in property <string> pill-text: "Cricket Island";
+    in property <View> view: picker;
+    in property <bool> at-bottom; // attached to the bottom of the screen, so it grows upwards
 
-    out property <length> island-w: pill.preferred-width;
-    out property <length> island-h: 34px;
+    in property <PillData> pill;
+    in property <[Ball]> last;
+    in property <CardData> card;
+    in property <string> status;
+    in property <string> message;
+    in property <bool> busy;
+    in property <bool> paused;
+    in property <[MatchRow]> rows;
+    in property <length> rows-tall;
+    in property <string> picker-note;
+    in property <string> picker-limit;
+    in property <bool> picker-loading;
+    in property <string> picker-credit;
+    in property <EventData> event;
+
+    // One-off movements: Rust sets `moving` off, puts the value back to 0, turns `moving` on and sets the end value.
+    in property <bool> moving;
+    in-out property <float> roll: 1;
+    in-out property <float> pop: 1;
+    in-out property <float> hello: 1;
+    in-out property <float> scene-time; // milliseconds
+    in property <float> scene-long: 3000;
+    animate roll { duration: moving ? 300ms : 0ms; easing: ease-out; }
+    animate pop { duration: moving ? 500ms : 0ms; easing: cubic-bezier(0.2, 1.7, 0.4, 1); }
+    animate hello { duration: moving ? 700ms : 0ms; easing: ease-in-out; }
+    animate scene-time { duration: moving ? scene-long * 1ms : 0ms; easing: linear; }
+
+    callback hovered(bool);
+    callback resized;
+    callback refresh;
+    callback pause;
+    callback matches;
+    callback put-away;
+    callback credit;
+    callback pick(int);
+    callback demo;
+    callback quit;
+    callback menu;
+
+    pure callback paint-glass(float, float, float, float, float, float, float, bool) -> image;
+    pure callback paint-ring <=> pill-view.paint-ring;
+    pure callback paint-skyline <=> card-view.paint-skyline;
+    pure callback paint-scene <=> event-view.paint-scene;
+    pure callback pop-at <=> event-view.pop;
+
+    // The size that the island is going to, and the one it has now
+    out property <length> want-w: view == View.pill ? pill-view.width : view == View.card ? card-view.width : view == View.event ? event-view.width : picker-view.width;
+    out property <length> want-h: view == View.pill ? pill-view.height : view == View.card ? card-view.height : view == View.event ? event-view.height : picker-view.height;
+    private property <length> w: want-w;
+    private property <length> h: want-h;
+    private property <length> r: view == View.pill ? 17px : view == View.event ? 32px : 28px;
+    animate w, h { duration: Theme.calm ? 0ms : 460ms; easing: cubic-bezier(0.3, 1.25, 0.45, 1); }
+    animate r { duration: Theme.calm ? 0ms : 300ms; easing: ease; }
     out property <length> room: 22px;
+    changed want-w => { root.resized(); }
+    changed want-h => { root.resized(); }
+
+    // A wicket shakes the island, and opening the app again gives it a nudge
+    private property <float> shaking: clamp((scene-time - 550) / 500, 0, 1);
+    private property <length> shake: view == View.event && event.scene == 2 && shaking > 0 && shaking < 1 && !Theme.calm ? sin(shaking * 720deg) * (1 - shaking) * 8px : 0px;
+    private property <float> nudge: 1 + sin(hello * 180deg) * 0.1;
+    private property <float> pixels: 1px / 1phx; // real pixels per logical pixel
 
     Image {
         x: 0;
         y: 0;
         width: root.width;
         height: root.height;
-        source: root.paint-glass(root.width / 1px * root.pixels, root.height / 1px * root.pixels, body.x / 1px * root.pixels, body.y / 1px * root.pixels, body.width / 1px * root.pixels, body.height / 1px * root.pixels, 17 * root.pixels, Theme.dark);
+        source: root.paint-glass(root.width / 1px * root.pixels, root.height / 1px * root.pixels, body.x / 1px * root.pixels, body.y / 1px * root.pixels, body.width / 1px * root.pixels, body.height / 1px * root.pixels, body.border-radius / 1px * root.pixels, Theme.dark);
     }
 
     body := Rectangle {
-        x: (root.width - self.width) / 2;
-        y: root.room;
-        width: root.island-w;
-        height: root.island-h;
-        pill := HorizontalLayout {
-            padding-left: 15px;
-            padding-right: 15px;
-            alignment: center;
-            Text {
-                text: root.pill-text;
-                color: Theme.ink;
-                font-weight: 600;
-                vertical-alignment: center;
+        x: (root.width - self.width) / 2 + root.shake;
+        y: root.at-bottom ? root.height - root.room - self.height : root.room;
+        width: root.w * root.nudge;
+        height: root.h * root.nudge;
+        border-radius: min(root.r, self.height / 2);
+        clip: true;
+
+        TouchArea {
+            changed has-hover => { root.hovered(self.has-hover); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.up && e.button == PointerEventButton.right) {
+                    root.menu();
+                }
+            }
+
+            Layer {
+                on: root.view == View.pill;
+                pill-view := Pill {
+                    x: (parent.width - self.width) / 2;
+                    y: root.at-bottom ? parent.height - self.height : 0;
+                    data: root.pill;
+                    last: root.last;
+                    roll: root.roll;
+                    pop: root.pop;
+                }
+            }
+            Layer {
+                on: root.view == View.card;
+                card-view := Card {
+                    x: (parent.width - self.width) / 2;
+                    y: root.at-bottom ? parent.height - self.height : 0;
+                    active: root.view == View.card;
+                    data: root.card;
+                    status: root.status;
+                    message: root.message;
+                    busy: root.busy;
+                    paused: root.paused;
+                    pop: root.pop;
+                    refresh => { root.refresh(); }
+                    pause => { root.pause(); }
+                    matches => { root.matches(); }
+                    put-away => { root.put-away(); }
+                    credit => { root.credit(); }
+                }
+            }
+            Layer {
+                on: root.view == View.event;
+                event-view := Event {
+                    x: (parent.width - self.width) / 2;
+                    y: root.at-bottom ? parent.height - self.height : 0;
+                    data: root.event;
+                    time: root.scene-time * 1ms;
+                }
+            }
+            Layer {
+                on: root.view == View.picker;
+                picker-view := Picker {
+                    x: (parent.width - self.width) / 2;
+                    y: root.at-bottom ? parent.height - self.height : 0;
+                    active: root.view == View.picker;
+                    rows: root.rows;
+                    tall: root.rows-tall;
+                    note: root.picker-note;
+                    limit: root.picker-limit;
+                    loading: root.picker-loading;
+                    credit: root.picker-credit;
+                    pick(i) => { root.pick(i); }
+                    refresh => { root.matches(); }
+                    demo => { root.demo(); }
+                    quit => { root.quit(); }
+                    credit-clicked => { root.credit(); }
+                }
             }
         }
     }

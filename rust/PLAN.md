@@ -38,17 +38,17 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 - [x] 2.1 Port `src/engine.js` (normalize, Tracker, events) and its tests
 - [x] 2.2 Port `src/espn.js` and `src/sportscore.js` with their tests, using saved or made-up answers, not live calls
 - [x] 2.3 Port `src/api.js`: source choice, switching to the backup, waits, daily limits, offline state, with its tests
-- [ ] 2.4 Port `src/demo.js` and the background polling, connected to the pill
+- [x] 2.4 Port `src/demo.js` and the background polling, connected to the pill
 
 ### Phase 3: the island's looks
-- [ ] 3.1 Colours, dark and light theme, fonts, and the real pill: over ring, team, score, overs, last ball, chase text
-- [ ] 3.2 Match picker: live now, stumps, coming up, loading, errors, limit reached
-- [ ] 3.3 Card on hover: innings, this over, batters, bowler, rates, runs-per-over chart, buttons, source credit
+- [x] 3.1 Colours, dark and light theme, fonts, and the real pill: over ring, team, score, overs, last ball, chase text
+- [x] 3.2 Match picker: live now, stumps, coming up, loading, errors, limit reached
+- [x] 3.3 Card on hover: innings, this over, batters, bowler, rates, runs-per-over chart, buttons, source credit
 - [ ] 3.4 Smooth change between pill, card and picker, with the window following the size
 
 ### Phase 4: moments
-- [ ] 4.1 Six, four and wicket animations. None for 1, 2 and 3
-- [ ] 4.2 Over completed, milestone, innings over and result animations, and the queue that plays them in order
+- [x] 4.1 Six, four and wicket animations. None for 1, 2 and 3
+- [x] 4.2 Over completed, milestone, innings over and result animations, and the queue that plays them in order
 
 ### Phase 5: working like an app
 - [ ] 5.1 Settings file, last match after a restart, single instance, pause and resume without replaying
@@ -74,3 +74,7 @@ One line for each choice made without asking the owner.
 - Windows comes first, then Linux, then macOS.
 - The Rust version calls itself 2.0.0-alpha.1 until the owner decides on a release.
 - macOS is built for Apple processors only.
+- The live dot and the ring's centre don't pulse, and the ring has small gaps between the balls so each one can be counted.
+- Dates in the list look like "Mon 28 Dec 7:30 PM" on every PC, instead of following the language of the system.
+- The card opens after the pointer has rested on the island for a moment (0.09 seconds), so it doesn't flash up in passing.
+- On Linux the program brings its own TLS (rustls with ring); Windows and macOS use the one of the system.

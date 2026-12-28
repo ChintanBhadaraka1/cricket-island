@@ -1,0 +1,222 @@
+import { Theme } from "theme.slint";
+import { Ball, Button, Chip, Line, Link, Rule, Warning } from "parts.slint";
+
+export struct TeamRow {
+    name: string,
+    overs: string,
+    score: string,
+    colour: color,
+    on: bool,
+}
+
+export struct PlayerRow {
+    name: string,
+    strike: bool,
+    a: string,
+    b: string,
+    c: string,
+    d: string,
+}
+
+export struct CardData {
+    limit: string, // when scores resume; empty when there is no limit
+    message: string, // instead of a score
+    competition: string,
+    teams: [TeamRow],
+    need: string,
+    need-soft: bool,
+    track: float, // how much of the target is reached, or below 0
+    over-label: string,
+    over-sum: string,
+    balls: [Ball],
+    batters: [PlayerRow],
+    bowlers: [PlayerRow],
+    notes: [string],
+    skyline: int, // changes with the chart; 0 when there is none
+    credit: string,
+}
+
+component Cell inherits Line {
+    in property <bool> head;
+    width: 40px;
+    horizontal-alignment: right;
+    size: head ? 11.5px : 13.5px;
+    weight: 500;
+    color: head ? Theme.soft : Theme.ink;
+}
+
+component Head inherits HorizontalLayout {
+    in property <[string]> names;
+    padding-top: 7px;
+    padding-bottom: 1px;
+    Line { text: root.names[0]; size: 11.5px; weight: 500; color: Theme.soft; horizontal-stretch: 1; }
+    Cell { head: true; text: root.names[1]; }
+    Cell { head: true; text: root.names[2]; }
+    Cell { head: true; text: root.names[3]; }
+    Cell { head: true; text: root.names[4]; }
+}
+
+component Player inherits HorizontalLayout {
+    in property <PlayerRow> data;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    HorizontalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        name := Line {
+            text: root.data.name;
+            size: 13.5px;
+            weight: 500;
+            overflow: elide;
+            width: min(self.preferred-width, 154px);
+        }
+        if root.data.strike: Line { text: " *"; size: 13.5px; weight: 700; color: Theme.gold; }
+    }
+    Cell { text: root.data.a; weight: 700; }
+    Cell { text: root.data.b; }
+    Cell { text: root.data.c; }
+    Cell { text: root.data.d; }
+}
+
+component Team inherits HorizontalLayout {
+    in property <TeamRow> data;
+    private property <length> size: data.on ? 21px : 14px;
+    private property <int> weight: data.on ? 600 : 400;
+    private property <color> ink: data.on ? Theme.ink : Theme.soft;
+    spacing: 9px;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 3px;
+            height: root.data.on ? 20px : 13px;
+            border-radius: 1.5px;
+            background: root.data.colour;
+        }
+    }
+    Line { text: root.data.name; size: root.size; weight: root.weight; color: root.ink; overflow: elide; horizontal-stretch: 1; min-width: 40px; }
+    if root.data.overs != "": VerticalLayout {
+        alignment: center;
+        Line { text: root.data.overs; size: 12.5px; weight: 500; color: Theme.soft; }
+    }
+    if root.data.score != "": Line { text: root.data.score; size: root.size; weight: root.weight; color: root.ink; }
+}
+
+export component Card inherits Rectangle {
+    in property <CardData> data;
+    in property <string> status; // "4s ago", "Paused" and so on
+    in property <string> message; // what the Refresh button found
+    in property <bool> busy;
+    in property <bool> paused;
+    in property <float> pop: 1;
+    in property <bool> active;
+    pure callback paint-skyline(int) -> image;
+    callback refresh;
+    callback pause;
+    callback matches;
+    callback put-away;
+    callback credit;
+
+    width: 364px;
+    height: column.preferred-height;
+
+    column := VerticalLayout {
+        padding: 18px;
+        padding-top: 16px;
+        padding-bottom: 12px;
+
+        if root.data.limit != "": VerticalLayout {
+            padding-bottom: 8px;
+            Warning { text: root.data.limit; }
+        }
+        if root.data.message != "": VerticalLayout {
+            padding-bottom: 6px;
+            Line { text: root.data.message; size: 12.5px; weight: 500; color: Theme.soft; }
+        }
+        if root.data.teams.length > 0: HorizontalLayout {
+            spacing: 10px;
+            Line { text: root.data.competition; size: 12px; color: Theme.soft; overflow: elide; horizontal-stretch: 1; min-width: 40px; }
+            Line { text: root.status; size: 12px; color: Theme.soft; }
+        }
+        if root.data.teams.length > 0: VerticalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            for t in root.data.teams: Team { data: t; }
+        }
+        if root.data.need != "": VerticalLayout {
+            padding-bottom: 6px;
+            Line {
+                text: root.data.need;
+                weight: root.data.need-soft ? 500 : 600;
+                color: root.data.need-soft ? Theme.soft : Theme.gold;
+                overflow: elide;
+            }
+        }
+        if root.data.track >= 0: VerticalLayout {
+            padding-bottom: 9px;
+            Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.fill2;
+                Rectangle {
+                    x: 0;
+                    width: max(4px, parent.width * min(1, root.data.track));
+                    border-radius: 2px;
+                    background: Theme.gold;
+                }
+            }
+        }
+        if root.data.balls.length > 0: HorizontalLayout {
+            padding-top: 3px;
+            padding-bottom: 9px;
+            spacing: 4px;
+            VerticalLayout {
+                padding-right: 4px;
+                alignment: center;
+                Line { text: root.data.over-label; size: 12px; color: Theme.soft; }
+            }
+            for b[i] in root.data.balls: Chip { ball: b; pop: i == root.data.balls.length - 1 ? root.pop : 1; }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                Line { text: root.data.over-sum; size: 12px; color: Theme.soft; }
+            }
+        }
+        if root.data.batters.length + root.data.bowlers.length > 0: Rule { }
+        if root.data.batters.length > 0: Head { names: ["Batting", "R", "B", "4s", "6s"]; }
+        for p in root.data.batters: Player { data: p; }
+        if root.data.bowlers.length > 0: Head { names: ["Bowling", "W", "R", "Ov", "Econ"]; }
+        for p in root.data.bowlers: Player { data: p; }
+        if root.data.batters.length + root.data.bowlers.length > 0: Rectangle { height: 5px; }
+        for n in root.data.notes: VerticalLayout {
+            padding-top: 2px;
+            padding-bottom: 2px;
+            Line { text: n; size: 12.5px; weight: 500; color: Theme.soft; overflow: elide; }
+        }
+        if root.data.skyline != 0: VerticalLayout {
+            padding-top: 6px;
+            Image {
+                width: 328px;
+                height: 37px;
+                source: root.paint-skyline(root.data.skyline);
+            }
+        }
+        VerticalLayout {
+            padding-top: 5px;
+            Rule { }
+        }
+        HorizontalLayout {
+            padding-top: 9px;
+            spacing: 6px;
+            Button { width: 77.5px; main: true; text: root.busy ? "…" : "Refresh"; active: root.active; clicked => { root.refresh(); } }
+            Button { width: 77.5px; text: root.paused ? "Resume" : "Pause"; active: root.active; clicked => { root.pause(); } }
+            Button { width: 77.5px; text: "Matches"; active: root.active; clicked => { root.matches(); } }
+            Button { width: 77.5px; text: "Hide"; active: root.active; clicked => { root.put-away(); } }
+        }
+        HorizontalLayout {
+            padding-top: 8px;
+            height: 24px;
+            Line { text: root.message; size: 11px; height: 16px; color: Theme.soft; horizontal-stretch: 1; overflow: elide; }
+            if root.data.credit != "": Link { text: root.data.credit; active: root.active; clicked => { root.credit(); } }
+        }
+    }
+}
