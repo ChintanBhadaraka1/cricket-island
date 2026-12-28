@@ -9,6 +9,7 @@ repository = "https://github.com/ChintanBhadaraka1/cricket-island"
 publish = false
 
 [dependencies]
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 slint = { version = "=1.19.1", default-features = false, features = ["compat-1-2", "std", "renderer-software"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]

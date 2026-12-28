@@ -35,7 +35,7 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 - [x] 1.2 Workflow `.github/workflows/rust.yml`: on pushes to `rust-slint` that touch `rust/`, run format, clippy, tests and release builds on Windows, Linux and macOS, and keep the programs as downloadable artifacts for 7 days
 
 ### Phase 2: scores, without UI
-- [ ] 2.1 Port `src/engine.js` (normalize, Tracker, events) and its tests
+- [x] 2.1 Port `src/engine.js` (normalize, Tracker, events) and its tests
 - [ ] 2.2 Port `src/espn.js` and `src/sportscore.js` with their tests, using saved or made-up answers, not live calls
 - [ ] 2.3 Port `src/api.js`: source choice, switching to the backup, waits, daily limits, offline state, with its tests
 - [ ] 2.4 Port `src/demo.js` and the background polling, connected to the pill

@@ -3,6 +3,7 @@
 
 mod glass;
 mod platform;
+mod score;
 
 use platform::{Stage, headless::Headless};
 use slint::ComponentHandle;

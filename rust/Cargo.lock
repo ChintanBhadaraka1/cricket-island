@@ -686,6 +686,7 @@ name = "cricket-island"
 version = "2.0.0-alpha.1"
 dependencies = [
  "libc",
+ "serde_json",
  "slint",
  "slint-build",
  "windows-sys 0.61.2",
