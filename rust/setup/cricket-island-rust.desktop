@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cricket Island (Rust)
+Comment=Live cricket score in a small island on your screen
+Exec=cricket-island-rust
+Icon=cricket-island-rust
+Terminal=false
+Categories=Utility;
+StartupNotify=false

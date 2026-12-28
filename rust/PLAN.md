@@ -58,12 +58,13 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 ### Phase 6: each system
 - [x] 6.1 Windows: staying on top, not taking focus, glass look, start with Windows, program icon, no console window
 - [x] 6.2 Windows setup file in the workflow, as an artifact and not a release, installed beside the Electron app without touching it. Short `rust/README.md` on how to get and start it
-- [ ] 6.3 Linux: X11 and XWayland, start at login, desktop file
+- [x] 6.3 Linux: X11 and XWayland, start at login, desktop file
 - [ ] 6.4 macOS: menu bar, staying on top, no Dock icon, place below the notch
 
 ### Phase 7: ready to try
 - [ ] 7.1 Size, RAM and idle CPU pass: remove unused crates and features, write the measurements in `rust/README.md`
-- [ ] 7.2 Linux and macOS files in the workflow: .deb and AppImage, macOS app in a zip. Artifacts only, no release
+- [ ] 7.2 Linux and macOS files in the workflow: .deb and .tar.gz, macOS app in a zip. Artifacts only, no release
+- [ ] 7.4 AppImage for Linux in the workflow. It needs a building tool (appimagetool) from outside; pin it by its checksum
 - [ ] 7.3 Final review against every feature in the main `README.md`, fix what is missing, finish `rust/README.md`, check licences and credits
 
 ## Assumptions
@@ -84,3 +85,5 @@ One line for each choice made without asking the owner.
 - The settings are saved at most once a minute while a match is followed, and at once after a change in the menu.
 - Windows gets the see-through glass without blur: its own backdrop only fits square windows or small corners, not a pill.
 - The setup file is made with NSIS on Linux and tried on a clean Windows PC in the workflow.
+- The glass lets through 3 to 4% of what is behind it. More made text on a busy window hard to read, because nothing is blurred.
+- Besides the .deb there is a .tar.gz with only the program, for Fedora, Arch and others. The AppImage is a separate item.

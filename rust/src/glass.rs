@@ -36,9 +36,10 @@ struct Look {
 
 // Without a live picture of what is behind it, the glass has to be denser than in the Electron app, or text on a busy
 // window would shine through.
-const DARK: Look = Look { tint: [28.0, 28.0, 33.0, 0.90], sheen: 0.085, rim_bright: 0.50, rim_dim: 0.10, shadow: 0.34 };
+const DARK: Look =
+    Look { tint: [28.0, 28.0, 33.0, 0.965], sheen: 0.085, rim_bright: 0.50, rim_dim: 0.10, shadow: 0.34 };
 const LIGHT: Look =
-    Look { tint: [244.0, 244.0, 248.0, 0.93], sheen: 0.55, rim_bright: 1.0, rim_dim: 0.55, shadow: 0.26 };
+    Look { tint: [244.0, 244.0, 248.0, 0.97], sheen: 0.55, rim_bright: 1.0, rim_dim: 0.55, shadow: 0.26 };
 
 /// `px` is the number of real pixels in a logical one.
 pub fn paint(width: u32, height: u32, shape: Shape, dark: bool, px: f32) -> Image {

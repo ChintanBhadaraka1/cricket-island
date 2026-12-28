@@ -15,6 +15,12 @@ It installs for you only, as **Cricket Island (Rust)**, and doesn't touch the El
 
 Prefer no setup? **cricket-island-windows** holds the program itself. It runs from any folder.
 
+## Linux and macOS
+
+On the same page, **cricket-island-linux** holds a .deb for Ubuntu 24.04, Debian 13 and newer (`sudo apt install ./Cricket-Island-Rust-Linux.deb`), and a .tar.gz with only the program for other systems. It needs X11 or XWayland. **cricket-island-macos** holds an app for Macs with an Apple processor. It isn't signed: after the first try to open it, allow it under **System Settings > Privacy & Security**. Nobody has tried it on a real Mac yet.
+
+On both, a right click on the island opens the menu too.
+
 [OWNER-CHECKS.md](OWNER-CHECKS.md) lists what is worth looking at on a real PC.
 
 ## What is different from the Electron version

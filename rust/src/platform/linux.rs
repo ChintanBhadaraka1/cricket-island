@@ -526,7 +526,7 @@ fn startup_entry(exe: &str) -> String {
     }
     // TryExec: the desktop skips this file once the app has been removed
     format!(
-        "[Desktop Entry]\nType=Application\nName=Cricket Island\nExec=\"{quoted}\"\nTryExec={exe}\nIcon=cricket-island\nTerminal=false\n"
+        "[Desktop Entry]\nType=Application\nName=Cricket Island\nExec=\"{quoted}\"\nTryExec={exe}\nIcon=cricket-island-rust\nTerminal=false\n"
     )
 }
 

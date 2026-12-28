@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --target ${{ matrix.target }} && rustup default stable
-      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev dpkg-dev xvfb xdotool openbox dbus-x11
         if: matrix.name == 'linux'
       - run: cargo fmt --check
         if: matrix.name == 'linux'
@@ -44,6 +44,11 @@ jobs:
         if: matrix.name == 'windows'
         shell: pwsh
         run: ./test/windows.ps1 target/${{ matrix.target }}/release/${{ matrix.file }} out/pictures
+      - name: Linux files
+        if: matrix.name == 'linux'
+        run: |
+          ./setup/linux.sh target/${{ matrix.target }}/release/${{ matrix.file }} out
+          ./test/linux.sh out/Cricket-Island-Rust-Linux.deb
       - name: Size and pictures
         if: always()
         shell: bash
@@ -107,6 +112,7 @@ jobs:
       - name: Size and pictures
         run: |
           mkdir -p out/pictures
+          ./setup/macos.sh target/release/cricket-island out
           cp target/release/cricket-island out/
           ls -l out
           for view in pill card picker six; do out/cricket-island --screenshot out/pictures/$view.png --view $view --backdrop; done

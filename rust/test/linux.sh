@@ -1,0 +1,29 @@
+#!/bin/bash
+# Installs the .deb, tries the island on a virtual screen and removes it again. Needs xvfb, xdotool, openbox and dbus.
+set -eu
+deb=$(realpath "$1"); [ -n "${CI:-}" ] || { echo 'This installs a package, so it only runs on GitHub.'; exit 1; }
+sudo apt-get install -y "$deb" >/dev/null
+export ISLAND_PROFILE; ISLAND_PROFILE=$(mktemp -d)
+cat > "$ISLAND_PROFILE/try.sh" <<'T'
+set -eu
+check() { if eval "$2"; then echo "ok: $1"; else echo "FAILED: $1"; kill $p 2>/dev/null; exit 1; fi; }
+size() { eval "$(xdotool getwindowgeometry --shell "$(xdotool search --name '^Cricket Island$' | tail -1)")"; }
+visible() { xdotool search --onlyvisible --name '^Cricket Island$' >/dev/null 2>&1; }
+openbox >/dev/null 2>&1 & sleep 1
+xdotool mousemove 100 600
+cricket-island-rust --demo & p=$!
+sleep 3; check 'the island opens' visible
+size; check 'it is in the middle at the top' '[ $((X + WIDTH / 2)) = 640 ] && [ $Y -lt 0 ]'
+echo "RAM: $(( $(sed -n 's/VmRSS:[^0-9]*\([0-9]*\).*/\1/p' /proc/$p/status) / 1024 )) MB"
+xdotool mousemove 640 25; sleep 1.5; size; check 'pointing at it opens the card' '[ $HEIGHT -gt 300 ]'
+xdotool mousemove 100 600; sleep 1.5; size; check 'it shrinks when the pointer leaves' '[ $HEIGHT -lt 200 ]'
+xdotool key ctrl+alt+i; sleep 1; check 'Ctrl+Alt+I hides it' '! visible'
+cricket-island-rust; sleep 1; check 'opening it again brings it back' visible
+xdotool key ctrl+alt+p; sleep 1.5
+a=$(cut -d' ' -f14 /proc/$p/stat); sleep 5; b=$(cut -d' ' -f14 /proc/$p/stat)
+check 'it does nothing while nothing changes' "[ $((b - a)) -le 3 ]"
+kill $p; wait $p; check 'it quits cleanly and saves its settings' '[ -f "$ISLAND_PROFILE/island.json" ]'
+T
+xvfb-run -a -s '-screen 0 1280x720x24' dbus-run-session bash "$ISLAND_PROFILE/try.sh"
+sudo apt-get remove -y cricket-island-rust >/dev/null
+[ ! -e /usr/bin/cricket-island-rust ] && echo 'ok: it is removed again'
