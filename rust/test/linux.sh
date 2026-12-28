@@ -1,7 +1,8 @@
 #!/bin/bash
-# Installs the .deb, tries the island on a virtual screen and removes it again. Needs xvfb, xdotool, openbox and dbus.
+# Installs the .deb, tries the island on a virtual screen and removes it again, then tries the AppImage.
+# Usage: test/linux.sh <.deb> <.AppImage>. Needs xvfb, xdotool, openbox and dbus.
 set -eu
-deb=$(realpath "$1"); [ -n "${CI:-}" ] || { echo 'This installs a package, so it only runs on GitHub.'; exit 1; }
+deb=$(realpath "$1"); image=$(realpath "$2"); [ -n "${CI:-}" ] || { echo 'This installs a package, so it only runs on GitHub.'; exit 1; }
 sudo apt-get install -y "$deb" >/dev/null
 export ISLAND_PROFILE; ISLAND_PROFILE=$(mktemp -d)
 cat > "$ISLAND_PROFILE/try.sh" <<'T'
@@ -27,3 +28,16 @@ T
 xvfb-run -a -s '-screen 0 1280x720x24' dbus-run-session bash "$ISLAND_PROFILE/try.sh"
 sudo apt-get remove -y cricket-island-rust >/dev/null
 [ ! -e /usr/bin/cricket-island-rust ] && echo 'ok: it is removed again'
+
+# The AppImage, mounted as on a desktop, and unpacked as on a system without FUSE
+cat > "$ISLAND_PROFILE/image.sh" <<'T'
+set -eu
+visible() { xdotool search --onlyvisible --name '^Cricket Island$' >/dev/null 2>&1; }
+openbox >/dev/null 2>&1 & sleep 1
+"$1" --demo & p=$!
+for _ in $(seq 20); do sleep 0.5; visible && break; done
+if visible; then echo "ok: the AppImage opens $2"; else echo "FAILED: the AppImage opens $2"; kill $p 2>/dev/null; exit 1; fi
+pkill -x AppRun || kill $p; wait $p || true
+T
+xvfb-run -a -s '-screen 0 1280x720x24' dbus-run-session bash "$ISLAND_PROFILE/image.sh" "$image" 'without installing'
+APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s '-screen 0 1280x720x24' dbus-run-session bash "$ISLAND_PROFILE/image.sh" "$image" 'without FUSE'

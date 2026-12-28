@@ -50,7 +50,8 @@ jobs:
         if: matrix.name == 'linux'
         run: |
           ./setup/linux.sh target/${{ matrix.target }}/release/${{ matrix.file }} out
-          ./test/linux.sh out/Cricket-Island-Rust-Linux.deb
+          ./setup/appimage.sh target/${{ matrix.target }}/release/${{ matrix.file }} out
+          ./test/linux.sh out/Cricket-Island-Rust-Linux.deb out/Cricket-Island-Rust-Linux.AppImage
       - name: Size and pictures
         if: always()
         shell: bash
