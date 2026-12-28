@@ -23,10 +23,25 @@ On both, a right click on the island opens the menu too.
 
 [OWNER-CHECKS.md](OWNER-CHECKS.md) lists what is worth looking at on a real PC.
 
+## How small it is
+
+Measured by GitHub on 28 Dec 2026, on a clean PC for each system, with the demo match:
+
+| | Rust on Windows | Rust on Linux | Electron on Windows |
+|---|---|---|---|
+| Download | 3.7 MB setup file | 4.7 MB .deb | 106 MB setup file |
+| On the disk | 8 MB | 11 MB | not measured |
+| RAM, showing the pill | 21 MB, of which 4 MB its own | 12 MB | not measured |
+| CPU while paused | 0% | 0% | not measured |
+| Ready after the start | 0.3 to 0.6 seconds | not measured | not measured |
+
+One frame of the card opening takes about 5 ms to paint at 200% scaling, measured on a Linux test machine, so there is time left for 60 frames a second.
+
 ## What is different from the Electron version
 
 - No live blur behind the island: it would need a live picture of the screen. The glass is a little denser instead, and the island shows up in screenshots and screen sharing.
 - The live dot doesn't pulse, so the program does nothing at all between two scores.
+- The pointer stays an arrow over the buttons, and times always look like "7:30 PM".
 - It keeps its own settings, in `%APPDATA%\cricket-island-rust` on Windows and `~/.config/cricket-island-rust` on Linux.
 
 ## Build it yourself
@@ -52,4 +67,8 @@ On Linux you also need `libfontconfig1-dev` (Debian and Ubuntu) or `fontconfig-d
 
 ## Licence and credits
 
-The code is under the [MIT licence](../LICENSE). The interface is made with [Slint](https://slint.dev), used under its [royalty-free licence](https://slint.dev/terms-and-conditions). Scores belong to ESPN and SportScore; see the [main README](../README.md).
+The code is under the [MIT licence](../LICENSE). The licences of everything built into the program are in **Licences.txt**, next to it. Scores belong to ESPN and SportScore; see the [main README](../README.md).
+
+The interface is made with [Slint](https://slint.dev), used under its [royalty-free licence](https://slint.dev/terms-and-conditions). That licence asks for this badge on the page where the program can be downloaded:
+
+[![Made with Slint](https://github.com/slint-ui/slint/raw/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)

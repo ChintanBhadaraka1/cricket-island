@@ -11,7 +11,7 @@ The Electron app in `src/` stays as it is: it is the reference for behaviour and
 | RAM, showing the pill | under 60 MB | measure on the owner's PC |
 | CPU, nothing happening | close to 0% | measure on the owner's PC |
 
-First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer) built to 10 MB and used 14 MB of RAM under Xvfb on Linux. Windows is not measured yet.
+First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer) built to 10 MB and used 14 MB of RAM under Xvfb on Linux. See `rust/README.md` for the measurements of the finished program.
 
 ## Decisions
 
@@ -24,7 +24,7 @@ First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer)
 - No screen capture for the glass. Windows uses its own backdrop if it looks right with the rounded shape, otherwise a translucent look. Linux and macOS start with the translucent look.
 - No timer or animation runs while nothing changes. The live dot does not pulse forever.
 - Same rules as `CONTRIBUTING.md`: free, no keys, no tracking, fair to the score providers, "Powered by SportScore" link kept.
-- Slint is used under its royalty-free licence, which asks for credit in the app. Check the current terms in Phase 7.
+- Slint is used under its royalty-free licence, which asks for credit in the app. Checked on 29 Dec 2026: the Slint badge must be on a public page where the program can be downloaded. It is in `rust/README.md`; a release also needs it on the website.
 
 ## Progress
 
@@ -59,13 +59,14 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 - [x] 6.1 Windows: staying on top, not taking focus, glass look, start with Windows, program icon, no console window
 - [x] 6.2 Windows setup file in the workflow, as an artifact and not a release, installed beside the Electron app without touching it. Short `rust/README.md` on how to get and start it
 - [x] 6.3 Linux: X11 and XWayland, start at login, desktop file
-- [ ] 6.4 macOS: menu bar, staying on top, no Dock icon, place below the notch
+- [x] 6.4 macOS: menu bar, staying on top, no Dock icon, place below the notch
 
 ### Phase 7: ready to try
-- [ ] 7.1 Size, RAM and idle CPU pass: remove unused crates and features, write the measurements in `rust/README.md`
-- [ ] 7.2 Linux and macOS files in the workflow: .deb and .tar.gz, macOS app in a zip. Artifacts only, no release
+- [x] 7.1 Size, RAM and idle CPU pass: remove unused crates and features, write the measurements in `rust/README.md`
+- [x] 7.2 Linux and macOS files in the workflow: .deb and .tar.gz, macOS app in a zip. Artifacts only, no release
 - [ ] 7.4 AppImage for Linux in the workflow. It needs a building tool (appimagetool) from outside; pin it by its checksum
-- [ ] 7.3 Final review against every feature in the main `README.md`, fix what is missing, finish `rust/README.md`, check licences and credits
+  - Attempt: not started. The tool can't be downloaded in the cloud session, so its checksum can't be checked there. No branch. The .tar.gz covers the same systems until then
+- [x] 7.3 Final review against every feature in the main `README.md`, fix what is missing, finish `rust/README.md`, check licences and credits
 
 ## Assumptions
 

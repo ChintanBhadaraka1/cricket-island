@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the .deb and a portable .tar.gz. Usage: setup/linux.sh <program> <folder for the results>
+# Makes the .deb and a portable .tar.gz. Usage: setup/linux.sh <program> <folder with Licences.txt, also for the results>
 set -eu
 app=$(realpath "$1"); mkdir -p "$2"; out=$(realpath "$2"); cd "$(dirname "$0")/.."
 name=cricket-island-rust
@@ -9,7 +9,7 @@ root=$work/debian/$name
 
 install -Dm755 "$app" "$root/usr/bin/$name"
 install -Dm644 setup/$name.desktop "$root/usr/share/applications/$name.desktop"
-install -Dm644 ../LICENSE "$root/usr/share/doc/$name/copyright"
+install -Dm644 "$out/Licences.txt" "$root/usr/share/doc/$name/copyright"
 for icon in ../build/icons/*.png; do
   install -Dm644 "$icon" "$root/usr/share/icons/hicolor/$(basename "$icon" .png)/apps/$name.png"
 done
@@ -32,4 +32,5 @@ Description: Live cricket score in a small island on your screen
  The version of Cricket Island that is written in Rust. It can be installed beside the Electron version.
 C
 dpkg-deb --root-owner-group -Zxz --build "$root" "$out/Cricket-Island-Rust-Linux.deb" >/dev/null
-tar -C "$root/usr/bin" -czf "$out/Cricket-Island-Rust-Linux.tar.gz" $name
+cp "$out/Licences.txt" "$root/usr/bin/"
+tar -C "$root/usr/bin" -czf "$out/Cricket-Island-Rust-Linux.tar.gz" $name Licences.txt

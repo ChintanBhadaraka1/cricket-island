@@ -1,5 +1,5 @@
 ; The setup file for Windows. It installs for this person only, without an administrator password, beside the Electron
-; version. Build: makensis -DAPP=<cricket-island.exe> -DVERSION=<2.0.0-alpha.1> -DOUT=<setup.exe> windows.nsi
+; version. Build: makensis -DAPP=<cricket-island.exe> -DLICENCES=<Licences.txt> -DVERSION=<2.0.0-alpha.1> -DOUT=<setup.exe> windows.nsi
 Unicode true
 ManifestDPIAware true
 ManifestSupportedOS Win10
@@ -67,6 +67,7 @@ Section
     SetErrorLevel 3
     Quit
   ${EndIf}
+  File "/oname=Licences.txt" "${LICENCES}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "Live cricket score island"
   CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "Live cricket score island"
@@ -90,6 +91,7 @@ SectionEnd
 Section Uninstall
   !insertmacro CloseIsland
   Delete "$INSTDIR\${EXE}"
+  Delete "$INSTDIR\Licences.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${NAME}.lnk"

@@ -25,3 +25,11 @@ GitHub already checks on a clean Windows PC that setup, update and removal work,
 - [ ] After the PC was asleep, the score is right again within a few seconds.
 - [ ] If you use two screens, or change the scaling or the main screen, the island goes to the right place.
 - [ ] Follow a real match for a few overs, next to the Electron version: same score, same moments.
+
+## Linux and macOS, if you have one
+
+GitHub checks that the island opens at the top in the middle on both, and on Linux also the card, hiding and quitting.
+
+- [ ] Linux (GNOME or KDE): the red ball in the tray, its menu, and the shortcuts work. Under Wayland the shortcuts may only work in some apps.
+- [ ] Mac: the island sits below the menu bar and the notch, with clear corners, and there is no Dock icon.
+- [ ] Mac: the ball in the menu bar opens the menu. Control+Option+P and Control+Option+I work.

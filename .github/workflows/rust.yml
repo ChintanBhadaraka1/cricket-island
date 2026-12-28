@@ -40,6 +40,8 @@ jobs:
       - run: cargo test --locked --target ${{ matrix.target }}
       - run: cargo test --locked --target ${{ matrix.target }} -- --ignored # HTTPS on this system
       - run: cargo build --locked --release --target ${{ matrix.target }}
+      - run: mkdir -p out && $(command -v python3 || command -v python) setup/licences.py ${{ matrix.target }} out/Licences.txt
+        shell: bash
       - name: Try it on this PC
         if: matrix.name == 'windows'
         shell: pwsh
@@ -80,7 +82,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           mkdir -p out
-          makensis -V2 -DAPP="$PWD/windows/cricket-island.exe" -DVERSION="$version" -DOUT="$PWD/out/Cricket-Island-Rust-Setup.exe" setup/windows.nsi
+          makensis -V2 -DAPP="$PWD/windows/cricket-island.exe" -DLICENCES="$PWD/windows/Licences.txt" -DVERSION="$version" -DOUT="$PWD/out/Cricket-Island-Rust-Setup.exe" setup/windows.nsi
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: cricket-island-windows-setup, path: rust/out, if-no-files-found: error, retention-days: 7 }
@@ -112,6 +114,7 @@ jobs:
       - name: Size and pictures
         run: |
           mkdir -p out/pictures
+          python3 setup/licences.py aarch64-apple-darwin out/Licences.txt
           ./setup/macos.sh target/release/cricket-island out
           cp target/release/cricket-island out/
           ls -l out

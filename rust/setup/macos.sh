@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the app for macOS and puts it in a zip. Usage: setup/macos.sh <program> <folder for the results>
+# Makes the app for macOS and puts it in a zip. Usage: setup/macos.sh <program> <folder with Licences.txt, also for the results>
 set -eu
 app=$1; mkdir -p "$2"; out=$(cd "$2" && pwd); here=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
@@ -7,7 +7,7 @@ work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 bundle="$work/Cricket Island.app/Contents"
 mkdir -p "$bundle/MacOS" "$bundle/Resources" "$work/icon.iconset"
 cp "$app" "$bundle/MacOS/cricket-island"
-cp "$here/../LICENSE" "$bundle/Resources/"
+cp "$out/Licences.txt" "$bundle/Resources/"
 for size in 16 32 128 256; do cp "$here/../build/icons/${size}x${size}.png" "$work/icon.iconset/icon_${size}x${size}.png"; done
 iconutil -c icns -o "$bundle/Resources/icon.icns" "$work/icon.iconset"
 cat > "$bundle/Info.plist" <<P
