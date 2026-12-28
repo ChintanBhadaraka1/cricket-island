@@ -16,7 +16,8 @@ First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer)
 ## Decisions
 
 - Everything new goes in `rust/`: the crate, its tests and its notes. The only files outside it are GitHub workflows.
-- Slint, with the winit backend and the software renderer unless a phase shows a real need for another one.
+- Slint with its software renderer. On Windows and Linux it runs in a small window shell of our own (`rust/src/platform/`), because winit with softbuffer moves and paints a window in separate steps (the island would jump while it grows) and can't let clicks through beside the island. macOS uses Slint's winit backend.
+- Windows uses a layered window (`UpdateLayeredWindow`): one step for place, size and picture, smooth see-through corners, no graphics card needed.
 - Score code, events and settings are plain Rust modules without UI, so they can be tested in the cloud.
 - System-specific window code goes in `rust/src/platform/` with one file each for Windows, Linux and macOS.
 - The window is as big as the visible island and changes size with it, so no pointer polling is needed.
@@ -30,8 +31,8 @@ First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer)
 Take the first item that is not ticked, push it, then go on with the next. The owner wants a version to try on Windows by 06:00 India time on 29 Dec 2026, so everything Windows needs comes before Linux and macOS.
 
 ### Phase 1: base
-- [ ] 1.1 Crate in `rust/` with a size-focused release profile, a static pill window (no frame, on top, not in the taskbar where possible, top centre), and a `--screenshot <file>` option that renders a named view to PNG for checking in the cloud
-- [ ] 1.2 Workflow `.github/workflows/rust.yml`: on pushes to `rust-slint` that touch `rust/`, run format, clippy, tests and release builds on Windows, Linux and macOS, and keep the programs as downloadable artifacts for 7 days
+- [x] 1.1 Crate in `rust/` with a size-focused release profile, a static pill window (no frame, on top, not in the taskbar where possible, top centre), and a `--screenshot <file>` option that renders a named view to PNG for checking in the cloud
+- [x] 1.2 Workflow `.github/workflows/rust.yml`: on pushes to `rust-slint` that touch `rust/`, run format, clippy, tests and release builds on Windows, Linux and macOS, and keep the programs as downloadable artifacts for 7 days
 
 ### Phase 2: scores, without UI
 - [ ] 2.1 Port `src/engine.js` (normalize, Tracker, events) and its tests
@@ -71,3 +72,5 @@ One line for each choice made without asking the owner.
 
 - The Rust version starts beside the Electron app, not in place of it.
 - Windows comes first, then Linux, then macOS.
+- The Rust version calls itself 2.0.0-alpha.1 until the owner decides on a release.
+- macOS is built for Apple processors only.

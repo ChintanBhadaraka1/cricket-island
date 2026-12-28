@@ -1,0 +1,46 @@
+import { Theme } from "theme.slint";
+export { Theme }
+
+// The window is the island plus room for its shadow. Rust sets its size and place.
+export component Island inherits Window {
+    title: "Cricket Island";
+    no-frame: true;
+    background: transparent;
+    default-font-family: Theme.font;
+    default-font-size: 13px;
+
+    // Paints the glass for the whole window: size of the window, then the island in it, all in real pixels.
+    pure callback paint-glass(float, float, float, float, float, float, float, bool) -> image;
+    property <float> pixels: 1px / 1phx; // real pixels per logical pixel
+    in property <string> pill-text: "Cricket Island";
+
+    out property <length> island-w: pill.preferred-width;
+    out property <length> island-h: 34px;
+    out property <length> room: 22px;
+
+    Image {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        source: root.paint-glass(root.width / 1px * root.pixels, root.height / 1px * root.pixels, body.x / 1px * root.pixels, body.y / 1px * root.pixels, body.width / 1px * root.pixels, body.height / 1px * root.pixels, 17 * root.pixels, Theme.dark);
+    }
+
+    body := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.room;
+        width: root.island-w;
+        height: root.island-h;
+        pill := HorizontalLayout {
+            padding-left: 15px;
+            padding-right: 15px;
+            alignment: center;
+            Text {
+                text: root.pill-text;
+                color: Theme.ink;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

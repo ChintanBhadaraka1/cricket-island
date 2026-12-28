@@ -1,0 +1,197 @@
+//! The event loop and window that Windows and Linux share. `system` holds the calls for each of them.
+
+use super::{Stage, system::Native};
+use slint::platform::software_renderer::{
+    MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, SoftwareRenderer, TargetPixel,
+};
+use slint::platform::{EventLoopProxy, Platform, WindowAdapter, WindowEvent};
+use slint::{EventLoopError, PhysicalSize, PlatformError};
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+/// One pixel as both systems want it: blue, green, red, alpha, with the colours already multiplied by alpha.
+#[derive(Clone, Copy, Default)]
+#[repr(transparent)]
+pub struct Bgra(pub u32);
+
+impl From<Bgra> for PremultipliedRgbaColor {
+    fn from(p: Bgra) -> Self {
+        let [blue, green, red, alpha] = p.0.to_le_bytes();
+        Self { red, green, blue, alpha }
+    }
+}
+impl TargetPixel for Bgra {
+    fn blend(&mut self, color: PremultipliedRgbaColor) {
+        let mut under = PremultipliedRgbaColor::from(*self);
+        under.blend(color);
+        self.0 = u32::from_le_bytes([under.blue, under.green, under.red, under.alpha]);
+    }
+    fn from_rgb(red: u8, green: u8, blue: u8) -> Self {
+        Self(u32::from_le_bytes([blue, green, red, 255]))
+    }
+    fn background() -> Self {
+        Self(0)
+    }
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+
+/// Work handed over by other threads.
+#[derive(Default)]
+struct Inbox {
+    jobs: Mutex<VecDeque<Job>>,
+    quit: AtomicBool,
+}
+
+struct Proxy {
+    inbox: Arc<Inbox>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+}
+
+impl EventLoopProxy for Proxy {
+    fn quit_event_loop(&self) -> Result<(), EventLoopError> {
+        self.inbox.quit.store(true, Ordering::SeqCst);
+        (self.wake)();
+        Ok(())
+    }
+    fn invoke_from_event_loop(&self, job: Job) -> Result<(), EventLoopError> {
+        self.inbox.jobs.lock().unwrap_or_else(PoisonError::into_inner).push_back(job);
+        (self.wake)();
+        Ok(())
+    }
+}
+
+/// The window on the screen. Cheap to clone.
+#[derive(Clone)]
+pub struct Desktop(Rc<Inner>);
+
+pub struct Inner {
+    pub window: Rc<MinimalSoftwareWindow>,
+    pub native: Native,
+    inbox: Arc<Inbox>,
+    stage: Cell<Stage>,
+    visible: Cell<bool>,
+    /// Set while a frame is drawn or jobs run, because a menu's own message loop can call `turn` again.
+    busy: Cell<bool>,
+    placed: RefCell<Option<super::Area>>,
+}
+
+impl Desktop {
+    pub fn install() -> Result<Self, PlatformError> {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
+        let native = Native::open(window.clone()).map_err(PlatformError::Other)?;
+        window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: native.scale() });
+        let desktop = Self(Rc::new(Inner {
+            window,
+            native,
+            inbox: Arc::default(),
+            stage: Cell::default(),
+            visible: Cell::new(false),
+            busy: Cell::new(false),
+            placed: RefCell::default(),
+        }));
+        desktop.0.native.attach(&desktop);
+        slint::platform::set_platform(Box::new(desktop.clone())).map_err(|e| PlatformError::Other(e.to_string()))?;
+        Ok(desktop)
+    }
+
+    #[cfg(windows)]
+    pub fn native(&self) -> &Native {
+        &self.0.native
+    }
+
+    /// Sets the size and the place of the window.
+    pub fn set_stage(&self, stage: Stage) {
+        self.0.stage.set(stage);
+        self.place();
+    }
+
+    /// Puts the window where the stage says. Also called when the screen changed.
+    pub fn place(&self) {
+        let i = &self.0;
+        let (free, scale) = (i.native.free_area(), i.native.scale());
+        if (scale - i.window.scale_factor()).abs() > 0.001 {
+            i.window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: scale });
+            i.placed.replace(None);
+        }
+        let area = i.stage.get().place(free, scale);
+        let old = i.placed.replace(Some(area));
+        if old != Some(area) {
+            if old.is_none_or(|o| (o.width, o.height) != (area.width, area.height)) {
+                i.window.set_size(PhysicalSize::new(area.width as u32, area.height as u32));
+            }
+            let room = (i.stage.get().room * scale).round() as i32;
+            i.native.set_touchable(super::Area {
+                x: room,
+                y: room,
+                width: (area.width - room * 2).max(1),
+                height: (area.height - room * 2).max(1),
+            });
+            i.window.request_redraw(); // moving and painting happen together, in `present`
+        }
+    }
+
+    pub fn set_visible(&self, on: bool) {
+        if self.0.visible.replace(on) != on {
+            self.0.native.set_visible(on);
+            self.0.window.request_redraw();
+        }
+    }
+
+    /// Runs what is due: work from other threads, timers, animations, and a new frame if something changed.
+    pub fn turn(&self) {
+        let i = &self.0;
+        if i.busy.replace(true) {
+            return;
+        }
+        loop {
+            let job = i.inbox.jobs.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
+            match job {
+                Some(job) => job(),
+                None => break,
+            }
+        }
+        slint::platform::update_timers_and_animations();
+        if i.visible.get() {
+            let area = *i.placed.borrow();
+            if let Some(area) = area {
+                i.window.draw_if_needed(|r: &SoftwareRenderer| i.native.present(r, area));
+            }
+        }
+        i.busy.set(false);
+    }
+
+    fn pause(&self) -> Option<Duration> {
+        slint::platform::duration_until_next_timer_update()
+    }
+}
+
+impl Platform for Desktop {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.0.window.clone())
+    }
+
+    fn run_event_loop(&self) -> Result<(), PlatformError> {
+        let i = &self.0;
+        while !i.inbox.quit.load(Ordering::SeqCst) {
+            if !i.native.handle_events(self) {
+                break;
+            }
+            self.turn();
+            if i.visible.get() && i.window.has_active_animations() {
+                i.native.next_frame();
+            } else if i.inbox.jobs.lock().unwrap_or_else(PoisonError::into_inner).is_empty() {
+                i.native.wait(self.pause());
+            }
+        }
+        Ok(())
+    }
+
+    fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> {
+        Some(Box::new(Proxy { inbox: self.0.inbox.clone(), wake: self.0.native.waker() }))
+    }
+}

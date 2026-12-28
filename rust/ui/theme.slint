@@ -1,0 +1,7 @@
+// Colours of both themes. The values follow src/style.css of the Electron app.
+export global Theme {
+    in property <bool> dark: true;
+    in property <string> font;
+    out property <color> ink: dark ? #ffffff : #111114;
+    out property <color> soft: dark ? rgba(255, 255, 255, 0.74) : rgba(17, 17, 20, 0.76);
+}
