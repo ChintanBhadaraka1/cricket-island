@@ -136,7 +136,25 @@ pub fn take(shot: &Shot) -> Outcome {
         screen.picture();
         screen.advance(Duration::from_millis(1));
     }
-    screen.advance(Duration::from_millis(shot.at.unwrap_or(4000)));
+    if shot.view != "growing" {
+        screen.advance(Duration::from_millis(shot.at.unwrap_or(4000)));
+    }
+    if shot.view == "growing" {
+        // From a settled pill to the card
+        screen.advance(Duration::from_secs(2));
+        screen.picture();
+        view.set_hover(true, now);
+        let (mut slowest, mut total, mut pixels) = (Duration::ZERO, Duration::ZERO, Vec::new());
+        let frames = (shot.at.unwrap_or(0) / 16).max(1) as u32;
+        for _ in 0..frames {
+            let begin = std::time::Instant::now();
+            screen.advance(Duration::from_millis(16));
+            screen.frame(&mut pixels);
+            total += begin.elapsed();
+            slowest = slowest.max(begin.elapsed());
+        }
+        println!("frames: {:.1?} on average, {slowest:.1?} at most", total / frames);
+    }
     let room = view.ui.get_room();
     if shot.at.is_none() {
         screen.resize(view.ui.get_want_w() + room * 2.0, view.ui.get_want_h() + room * 2.0);

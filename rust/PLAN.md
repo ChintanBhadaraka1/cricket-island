@@ -44,7 +44,7 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 - [x] 3.1 Colours, dark and light theme, fonts, and the real pill: over ring, team, score, overs, last ball, chase text
 - [x] 3.2 Match picker: live now, stumps, coming up, loading, errors, limit reached
 - [x] 3.3 Card on hover: innings, this over, batters, bowler, rates, runs-per-over chart, buttons, source credit
-- [ ] 3.4 Smooth change between pill, card and picker, with the window following the size
+- [x] 3.4 Smooth change between pill, card and picker, with the window following the size
 
 ### Phase 4: moments
 - [x] 4.1 Six, four and wicket animations. None for 1, 2 and 3

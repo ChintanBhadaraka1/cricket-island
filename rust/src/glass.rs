@@ -20,7 +20,8 @@ impl Shape {
         let r = self.radius.min(hw).min(hh);
         let qx = (px - self.x - hw).abs() - (hw - r);
         let qy = (py - self.y - hh).abs() - (hh - r);
-        qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - r
+        // The square root is only needed at the corners, and `hypot` would be slow
+        if qx > 0.0 && qy > 0.0 { (qx * qx + qy * qy).sqrt() - r } else { qx.max(qy) - r }
     }
 }
 
@@ -71,22 +72,31 @@ fn fill(out: &mut [Rgba8Pixel], width: usize, shape: Shape, look: &Look, px: f32
         let body = over(rgba(look.tint), [255.0, 255.0, 255.0, look.sheen * (1.0 - down) * (1.0 - down)]);
         let body_px = pack(body);
 
-        // Pixels that are well inside only have the row's colour, so they are filled at once.
-        let edge_y = (py - shape.y).min(shape.y + shape.h - py);
-        let inset = if edge_y >= radius.max(rim + 1.0) { rim + 1.0 } else { radius.max(rim + 1.0) };
-        let (from, to) = if edge_y > rim + 1.0 {
-            (
-                (shape.x + inset).ceil().max(0.0) as usize,
-                ((shape.x + shape.w - inset).floor().max(0.0) as usize).min(width),
-            )
+        // Two stretches of a row have one colour, so they are filled at once: well inside the glass, and the shadow
+        // straight above or below it. Beyond the shadow nothing is painted.
+        let edge = (py - shape.y).min(shape.y + shape.h - py);
+        let near = rim + 1.0;
+        let (inset, flat) = if edge > near {
+            let (r, up) = (radius - near, radius - edge);
+            let bend = if up > 0.0 { radius - (r * r - up * up).max(0.0).sqrt() } else { near };
+            (bend.max(near), body_px)
+        } else if edge < -1.0 {
+            let s = shade(cast.distance(shape.x + shape.w / 2.0, py), blur) * look.shadow;
+            (radius, pack([0.0, 0.0, 0.0, s]))
         } else {
-            (0, 0)
+            (f32::MAX, body_px)
         };
+        let col_at = |x: f32| x.clamp(0.0, width as f32) as usize;
+        let (from, to) = (col_at((shape.x + inset).ceil()), col_at((shape.x + shape.w - inset).floor()));
+        let (first, last) = (col_at((shape.x - blur).floor()), col_at((shape.x + shape.w + blur).ceil()));
+        if py < cast.y - blur - 1.0 && edge < -1.0 || py > cast.y + cast.h + blur + 1.0 {
+            continue;
+        }
 
-        let mut col = 0;
-        while col < width {
+        let mut col = first;
+        while col < last {
             if col == from && to > from {
-                line[from..to].fill(body_px);
+                line[from..to].fill(flat);
                 col = to;
                 continue;
             }
@@ -169,6 +179,24 @@ mod tests {
             let mid = p[39 * 200 + 100];
             assert!(mid.a > 220 && mid.r <= mid.a);
             assert!(p.iter().all(|c| c.r <= c.a && c.g <= c.a && c.b <= c.a), "colours stay premultiplied");
+        }
+    }
+
+    #[test]
+    fn filling_in_stretches_changes_nothing() {
+        // Without its flat middle, a shape of the same outline is painted pixel by pixel.
+        for (w, h, radius) in [(156.0, 34.0, 17.0), (120.5, 140.25, 28.0), (90.0, 92.0, 32.0)] {
+            let shape = Shape { x: 22.0, y: 22.3, w, h, radius };
+            let (cols, rows) = (w as u32 + 46, h as u32 + 50);
+            let quick = painted(cols, rows, shape, true);
+            for (i, p) in quick.iter().enumerate() {
+                let (x, y) = ((i as u32 % cols) as f32 + 0.5, (i as u32 / cols) as f32 + 0.5);
+                let d = shape.distance(x, y);
+                let cast = Shape { y: shape.y + 5.0, ..shape };
+                let want = if d >= 0.5 { shade(cast.distance(x, y), 13.0) * DARK.shadow * 255.0 } else { 230.0 };
+                let ok = if d >= 0.5 { (p.a as f32 - want).abs() < 1.6 } else { d > -0.5 || p.a as f32 >= want - 2.0 };
+                assert!(ok, "{x} {y}: {} instead of {want}", p.a);
+            }
         }
     }
 

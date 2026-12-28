@@ -55,13 +55,20 @@ impl Headless {
         self.window.set_size(PhysicalSize::new((width * scale).round() as u32, (height * scale).round() as u32));
     }
 
-    pub fn picture(&self) -> Picture {
+    /// Paints a frame into the same buffer again and again, as on a screen.
+    pub fn frame(&self, pixels: &mut Vec<PremultipliedRgbaColor>) {
         let size = self.window.window().size();
-        let mut pixels = vec![PremultipliedRgbaColor::default(); (size.width * size.height) as usize];
+        pixels.resize((size.width * size.height) as usize, PremultipliedRgbaColor::default());
         self.window.request_redraw();
         self.window.draw_if_needed(|r| {
-            r.render(&mut pixels, size.width as usize);
+            r.render(pixels, size.width as usize);
         });
+    }
+
+    pub fn picture(&self) -> Picture {
+        let size = self.window.window().size();
+        let mut pixels = Vec::new();
+        self.frame(&mut pixels);
         let straight = |c: u8, a: u8| if a == 0 { 0 } else { (c as u32 * 255 / a as u32).min(255) as u8 };
         let rgba = pixels
             .iter()
