@@ -10,7 +10,7 @@ Close the other Cricket Island (the Electron version) first. It uses the same sh
 - [ ] Choose **Play demo**. The island grows, shrinks and changes smoothly, without flicker or jumps.
 - [ ] Text is sharp, also if your screen uses 125% or 150% scaling.
 - [ ] You can still read the island well over a busy window, a white page and a dark one. It has no live blur, so the glass is denser than before.
-- [ ] Clicks just beside the island reach the window behind it. (The soft shadow, about 1 cm around it, may still catch a click.)
+- [ ] Clicks just beside the island reach the window behind it. (The soft shadow, about half a centimetre around it, may still catch a click.)
 - [ ] The right click on the island and on the red ball in the tray both open the menu, and a click elsewhere closes it.
 - [ ] Ctrl+Alt+P pauses and Ctrl+Alt+I hides, also while you are in another app.
 - [ ] The island never takes the keyboard away from the app you are typing in.

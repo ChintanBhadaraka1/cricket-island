@@ -50,6 +50,7 @@ slint = { version = "=1.19.1", default-features = false, features = ["backend-wi
 
 [build-dependencies]
 slint-build = { version = "=1.19.1", default-features = false, features = ["compat-1-18"] }
+winresource = "0.1"
 
 # Small first, but the code that paints every frame of an animation stays fast.
 [profile.release]

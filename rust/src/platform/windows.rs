@@ -41,6 +41,7 @@ pub struct Native {
     canvas: RefCell<Option<Canvas>>,
     tracking: Cell<bool>,
     menu: RefCell<Vec<Item>>,
+    menu_open: Cell<bool>,
     tray: RefCell<Option<NOTIFYICONDATAW>>,
     /// Explorer sends this message when it has started again and lost all tray icons.
     taskbar_back: u32,
@@ -149,6 +150,7 @@ impl Native {
             canvas: RefCell::default(),
             tracking: Cell::new(false),
             menu: RefCell::default(),
+            menu_open: Cell::new(false),
             tray: RefCell::default(),
             taskbar_back,
         })
@@ -176,6 +178,9 @@ impl Native {
     }
 
     pub fn raise(&self) {
+        if self.menu_open.get() {
+            return; // or the island would cover its own menu
+        }
         let keep = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
         // SAFETY: our own window.
         unsafe { SetWindowPos(self.hwnd, HWND_TOPMOST, 0, 0, 0, 0, keep) };
@@ -417,7 +422,12 @@ impl Native {
             TRAY if l as u32 == WM_RBUTTONUP => self.open_menu(),
             TRAY => {}
             MENU => {
-                if let Some(id) = self.run_menu() {
+                if self.menu_open.replace(true) {
+                    return Some(0);
+                }
+                let chosen = self.run_menu();
+                self.menu_open.set(false);
+                if let Some(id) = chosen {
                     desktop.signal(Signal::Menu(id));
                 }
             }
