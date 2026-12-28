@@ -37,7 +37,7 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 ### Phase 2: scores, without UI
 - [x] 2.1 Port `src/engine.js` (normalize, Tracker, events) and its tests
 - [x] 2.2 Port `src/espn.js` and `src/sportscore.js` with their tests, using saved or made-up answers, not live calls
-- [ ] 2.3 Port `src/api.js`: source choice, switching to the backup, waits, daily limits, offline state, with its tests
+- [x] 2.3 Port `src/api.js`: source choice, switching to the backup, waits, daily limits, offline state, with its tests
 - [ ] 2.4 Port `src/demo.js` and the background polling, connected to the pill
 
 ### Phase 3: the island's looks
