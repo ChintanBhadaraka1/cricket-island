@@ -5,6 +5,14 @@ Write what you see under an item, or tick it if it's fine.
 
 Close the other Cricket Island (the Electron version) first. It uses the same shortcuts, Ctrl+Alt+P and Ctrl+Alt+I.
 
+GitHub already checks on a clean Windows PC that setup, update and removal work, that the island opens at the top without taking the keyboard, and that the card, the menu, Ctrl+Alt+I and a second start work. What is left needs eyes, or your own PC.
+
+## The setup file
+
+- [ ] Windows lets you open **Cricket-Island-Rust-Setup.exe** (More info > Run anyway).
+- [ ] The red ball appears in the tray. If not, look behind the small arrow next to the clock.
+- [ ] **Start with Windows** in the menu works after you sign in again.
+
 ## The island on Windows
 
 - [ ] Choose **Play demo**. The island grows, shrinks and changes smoothly, without flicker or jumps.

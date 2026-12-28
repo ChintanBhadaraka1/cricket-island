@@ -1,4 +1,4 @@
-//! The event loop and window that Windows and Linux share. `system` holds the calls for each of them.
+//! The event loop and window that all systems share. `system` holds the calls for each of them.
 
 use super::{Item, Signal, Stage, system::Native};
 use slint::platform::software_renderer::{
@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-/// One pixel as both systems want it: blue, green, red, alpha, with the colours already multiplied by alpha.
+/// One pixel as every system wants it: blue, green, red, alpha, with the colours already multiplied by alpha.
 #[derive(Clone, Copy, Default)]
 #[repr(transparent)]
 pub struct Bgra(pub u32);

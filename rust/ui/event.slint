@@ -44,14 +44,14 @@ export component Event inherits Rectangle {
         color: root.tone;
         opacity: min(1, root.number);
         font-size: full * 1.0667px * (0.4 + 0.6 * root.number);
-        font-weight: 800;
+        font-weight: 700;
     }
 
     texts := Rectangle {
         x: 156px;
         width: min(210px, max(measure.preferred-width, max(who.preferred-width, how.preferred-width)));
         height: stack.preferred-height;
-        measure := Text { visible: false; text: root.data.big; font-size: 25px; font-weight: 800; }
+        measure := Text { visible: false; text: root.data.big; font-size: 25px; font-weight: 700; }
         stack := VerticalLayout {
             Rectangle {
                 height: 28px;
@@ -59,7 +59,7 @@ export component Event inherits Rectangle {
                     x: 0;
                     text: root.data.big;
                     font-size: 25px * (0.4 + 0.6 * root.big);
-                    font-weight: 800;
+                    font-weight: 700;
                     letter-spacing: -0.2px;
                     color: root.tone;
                     opacity: min(1, root.big);

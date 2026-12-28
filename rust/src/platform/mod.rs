@@ -1,15 +1,12 @@
 //! Everything that differs between systems: the window, its place, the event loop, the tray, and so on.
 //!
-//! Windows and Linux use a small shell of our own around Slint's software renderer (`desktop.rs`). It moves, resizes and
-//! paints the window in one step, so the island never jumps while it grows, and it lets clicks through outside the
-//! island. macOS uses Slint's winit backend.
+//! The window is a small shell of our own around Slint's software renderer (`desktop.rs`). It moves, resizes and paints
+//! in one step, so the island never jumps while it grows, and it lets clicks through outside the island.
 
 pub mod headless;
 pub mod single;
 
-#[cfg(any(windows, target_os = "linux"))]
 mod desktop;
-#[cfg(any(windows, target_os = "linux"))]
 pub use desktop::Desktop;
 
 #[cfg(target_os = "linux")]
@@ -24,9 +21,6 @@ mod system;
 #[cfg(windows)]
 #[path = "windows.rs"]
 mod system;
-
-#[cfg(target_os = "macos")]
-pub use system::Desktop;
 
 pub use system::{accent, config_folder, dark, open_page, reduced_motion, set_starts_at_login, starts_at_login};
 
@@ -69,7 +63,6 @@ pub enum Item {
 }
 
 /// The red cricket ball for the tray, as red, green, blue and alpha.
-#[cfg(any(windows, target_os = "linux"))]
 pub fn ball(size: u32) -> Vec<u8> {
     let half = size as f32 / 2.0;
     let mut out = Vec::with_capacity((size * size * 4) as usize);

@@ -103,6 +103,7 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --locked -- --ignored # HTTPS on this system
       - run: cargo build --locked --release
+      - run: ./test/macos.sh target/release/cricket-island
       - name: Size and pictures
         run: |
           mkdir -p out/pictures

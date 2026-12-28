@@ -16,7 +16,7 @@ First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer)
 ## Decisions
 
 - Everything new goes in `rust/`: the crate, its tests and its notes. The only files outside it are GitHub workflows.
-- Slint with its software renderer. On Windows and Linux it runs in a small window shell of our own (`rust/src/platform/`), because winit with softbuffer moves and paints a window in separate steps (the island would jump while it grows) and can't let clicks through beside the island. macOS uses Slint's winit backend.
+- Slint with its software renderer. It runs in a small window shell of our own (`rust/src/platform/`), because winit with softbuffer moves and paints a window in separate steps (the island would jump while it grows) can't let clicks through beside the island, and paints black corners on macOS.
 - Windows uses a layered window (`UpdateLayeredWindow`): one step for place, size and picture, smooth see-through corners, no graphics card needed.
 - Score code, events and settings are plain Rust modules without UI, so they can be tested in the cloud.
 - System-specific window code goes in `rust/src/platform/` with one file each for Windows, Linux and macOS.
@@ -56,8 +56,8 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 - [x] 5.3 Shortcuts Ctrl+Alt+P and Ctrl+Alt+I, stopping calls while hidden, waking from sleep, display changes
 
 ### Phase 6: each system
-- [ ] 6.1 Windows: staying on top, not taking focus, glass look, start with Windows, program icon, no console window
-- [ ] 6.2 Windows setup file in the workflow, as an artifact and not a release, installed beside the Electron app without touching it. Short `rust/README.md` on how to get and start it
+- [x] 6.1 Windows: staying on top, not taking focus, glass look, start with Windows, program icon, no console window
+- [x] 6.2 Windows setup file in the workflow, as an artifact and not a release, installed beside the Electron app without touching it. Short `rust/README.md` on how to get and start it
 - [ ] 6.3 Linux: X11 and XWayland, start at login, desktop file
 - [ ] 6.4 macOS: menu bar, staying on top, no Dock icon, place below the notch
 
@@ -82,3 +82,5 @@ One line for each choice made without asking the owner.
 - The Rust version doesn't turn on "Start with Windows" by itself, or both islands would appear after every start.
 - On Linux and macOS, a right click opens the menu inside the island, because not every desktop has a tray. A row with several choices goes on to the next one with each click.
 - The settings are saved at most once a minute while a match is followed, and at once after a change in the menu.
+- Windows gets the see-through glass without blur: its own backdrop only fits square windows or small corners, not a pill.
+- The setup file is made with NSIS on Linux and tried on a clean Windows PC in the workflow.
