@@ -28,8 +28,9 @@ GitHub already checks on a clean Windows PC that setup, update and removal work,
 
 ## Linux and macOS, if you have one
 
-GitHub checks that the island opens at the top in the middle on both, and on Linux also the card, hiding and quitting.
+GitHub checks that the island opens at the top in the middle on both, and on Linux also the card, hiding and quitting, and that the AppImage opens.
 
 - [ ] Linux (GNOME or KDE): the red ball in the tray, its menu, and the shortcuts work. Under Wayland the shortcuts may only work in some apps.
+- [ ] Linux: the AppImage opens with a double click after you allow it to run, and **Start when I log in** still works after the next sign-in.
 - [ ] Mac: the island sits below the menu bar and the notch, with clear corners, and there is no Dock icon.
 - [ ] Mac: the ball in the menu bar opens the menu. Control+Option+P and Control+Option+I work.

@@ -64,8 +64,7 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 ### Phase 7: ready to try
 - [x] 7.1 Size, RAM and idle CPU pass: remove unused crates and features, write the measurements in `rust/README.md`
 - [x] 7.2 Linux and macOS files in the workflow: .deb and .tar.gz, macOS app in a zip. Artifacts only, no release
-- [ ] 7.4 AppImage for Linux in the workflow. It needs a building tool (appimagetool) from outside; pin it by its checksum
-  - Attempt: not started. The tool can't be downloaded in the cloud session, so its checksum can't be checked there. No branch. The .tar.gz covers the same systems until then
+- [x] 7.4 AppImage for Linux in the workflow, packed with Ubuntu's squashfs-tools and a runtime pinned by its checksum
 - [x] 7.3 Final review against every feature in the main `README.md`, fix what is missing, finish `rust/README.md`, check licences and credits
 
 ## Assumptions
@@ -87,5 +86,7 @@ One line for each choice made without asking the owner.
 - Windows gets the see-through glass without blur: its own backdrop only fits square windows or small corners, not a pill.
 - The setup file is made with NSIS on Linux and tried on a clean Windows PC in the workflow.
 - The glass lets through 3 to 4% of what is behind it. More made text on a busy window hard to read, because nothing is blurred.
-- Besides the .deb there is a .tar.gz with only the program, for Fedora, Arch and others. The AppImage is a separate item.
+- Besides the .deb there is a .tar.gz with only the program, and an AppImage, for Fedora, Arch and others.
+- The AppImage uses the runtime from electron-builder's tools instead of appimagetool. Its checksum comes from their npm package.
+- The AppImage brings no libraries along and needs glibc 2.39 (2024) or newer, like the .deb.
 - A failed macOS job doesn't fail the whole build, because GitHub often has no free Mac. The app passed there on 28 Dec 2026 (commit db103df); look at that job before a release.
