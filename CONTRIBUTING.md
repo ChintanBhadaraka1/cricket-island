@@ -5,66 +5,37 @@ Thanks for helping. Small, focused changes are the easiest to review. For anythi
 ## The rules
 
 - `main` is protected. Every change goes through a pull request; nobody pushes to it directly, and it can't be deleted or have its history rewritten.
-- A pull request can be merged when all checks (**test**, **setup** and **linux**) pass, the maintainer has approved it and all review comments are resolved.
+- A pull request can be merged when the checks **test** and **setup** pass, the maintainer has approved it and all review comments are resolved. The checks that start with **app** build and try the real files; please get them green too.
 - If you push new commits after an approval, it needs approving again.
 - Pull requests are squashed into one commit, so give yours a clear title.
 
 ## Run it from source
 
-You need Windows 10 or 11, or a Linux desktop, and [Node.js](https://nodejs.org) 22.12 or newer.
+The app is in `rust/`. You need [Rust](https://rustup.rs) 1.95 or newer; on Linux also `libfontconfig1-dev` (Debian and Ubuntu) or `fontconfig-devel` (Fedora).
 
 1. Fork this repository on GitHub, then clone your fork:
 
    ```
    git clone https://github.com/YOUR-NAME/cricket-island.git
-   cd cricket-island
-   npm ci
+   cd cricket-island/rust
    ```
 
 2. Make a branch: `git switch -c my-change`
-3. Start a test copy: `npm run dev`
-
-   It keeps its settings in `.dev-profile` and adds no shortcuts, so it doesn't touch an installed copy. Choose **Play demo** to see every animation without a live match.
-
-4. Run the tests: `npm test`
-5. Commit, push your branch and open a pull request.
-
-On Ubuntu 24.04 and newer, Electron may stop with a message about `chrome-sandbox`. Run these two commands once:
-
-```
-sudo chown root node_modules/electron/dist/chrome-sandbox
-sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
-```
-
-`npm start` runs the app as an everyday copy. On Windows, it adds desktop and Start menu icons that point to this folder and starts it with Windows.
+3. Start it: `cargo run -- --demo`. Set the variable `ISLAND_PROFILE` to an empty folder to keep it apart from an installed copy.
+4. Check it: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`
+5. Look at a view without opening a window: `cargo run -- --screenshot card.png --view card --backdrop --blur`
+6. Commit, push your branch and open a pull request.
 
 ## Where things are
 
-| File | What it does |
+| Folder | What is in it |
 |---|---|
-| `src/api.js` | Chooses the score source, switches when one fails, counts calls |
-| `src/espn.js`, `src/sportscore.js` | One file per source |
-| `src/engine.js` | Reads the score and detects fours, sixes, wickets and so on |
-| `src/ui.js`, `src/style.css` | The island, glass and animations |
-| `src/main.js` | Window, tray, polling, shortcuts |
-| `src/demo.js` | The made-up match behind **Play demo** |
-| `build/installer.nsh` | Extra clean-up steps for the Windows setup file and the uninstaller |
-| `build/icons/` | App icon for Linux |
-| `build/trim.js` | Leaves out a large part of Electron that the island doesn't use. `electronLanguages` in `package.json` does the same for Electron's other languages |
-| `launcher/Launcher.cs` | Optional `Cricket Island.exe` that starts a source copy without a console window. Build it with `npm run launcher` |
-| `test/` | Tests for events, switching and limits, and `setup.ps1` and `setup.sh`, which check the Windows and Linux files on a clean PC |
+| `rust/` | The app since version 2. [Its README](rust/README.md) says what each file does |
 | `docs/` | The website and pictures |
+| `build/icons/` | App icons |
+| `src/`, `test/`, `build/`, `launcher/`, `package.json` | Version 1, made with Electron. It is kept for reference and gets no new features |
 
-To add a score source, make a file that exports `list` and `match` like the two above, and add it to `P` in `src/api.js`.
-
-## Windows and Linux
-
-The island is one window, larger than what you see, and only the visible part may take clicks. Each system needs its own way to do that, in `src/main.js`:
-
-- **Windows:** the main process follows the pointer and lets clicks through outside the island.
-- **Linux:** the window is cut to the island's shape, and the page reports when the pointer enters or leaves. The app runs through XWayland because Wayland doesn't let an app place its own window or keep it on top.
-
-If you change the window, try it on both, or say in the pull request which one you couldn't try.
+Each system needs its own window code, in `rust/src/platform/`. If you change it, try it on that system, or say in the pull request which one you couldn't try.
 
 ## Please keep
 
@@ -80,14 +51,14 @@ Please don't open a public issue. Use **Security > Report a vulnerability** on G
 
 ## Releases (maintainer)
 
-1. In a pull request, raise the version with `npm version 1.2.0 --no-git-tag-version`, then merge it.
+1. In a pull request, raise the version in `rust/Cargo.toml`, run `cargo check` in `rust/` so that `Cargo.lock` follows, then merge it.
 2. Tag the merged commit and push the tag:
 
    ```
    git switch main
    git pull
-   git tag v1.2.0
-   git push origin v1.2.0
+   git tag v2.0.1
+   git push origin v2.0.1
    ```
 
-GitHub then runs the tests, builds the Windows and Linux files, installs and removes them on clean machines, and publishes the release. To only build the files on your PC, run `npm run dist` on Windows or `npm run dist:linux` on Linux; they appear in `dist`.
+GitHub then runs the tests, builds the files for Windows, Linux and macOS, tries them on clean machines, and publishes the release.

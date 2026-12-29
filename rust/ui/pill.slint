@@ -1,0 +1,68 @@
+import { Theme } from "theme.slint";
+import { Ball, Chip, Dot, Line } from "parts.slint";
+
+export struct PillData {
+    mark: int, // 0 dot, 1 the over as a ring, 2 paused
+    state: int, // colour of the dot: 0 live, 1 idle, 2 no connection
+    ring: string, // kinds of the balls so far, such as "142"
+    text: string, // the team, or a message
+    score: string,
+    overs: string,
+    chase: string,
+}
+
+export component Pill inherits Rectangle {
+    in property <PillData> data;
+    in property <[Ball]> last; // the last ball, if there is one
+    in property <float> roll: 1; // 0 to 1 when the score has just changed
+    in property <float> pop: 1; // 0 to 1 when a ball has just been bowled
+    in property <length> most: 420px;
+    pure callback paint-ring(string, int) -> image;
+
+    width: min(most, row.preferred-width);
+    height: 34px;
+
+    row := HorizontalLayout {
+        padding-left: root.data.mark == 1 ? 8px : 15px;
+        padding-right: root.last.length > 0 ? 8px : 15px;
+        spacing: 8px;
+        if root.data.mark == 0: VerticalLayout {
+            alignment: center;
+            Dot { kind: root.data.state; }
+        }
+        if root.data.mark == 1: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 22px;
+                height: 22px;
+                source: root.paint-ring(root.data.ring, root.data.state);
+            }
+        }
+        if root.data.mark == 2: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 2px;
+                Rectangle { width: 3px; height: 10px; border-radius: 1px; background: Theme.gold; }
+                Rectangle { width: 3px; height: 10px; border-radius: 1px; background: Theme.gold; }
+            }
+        }
+        Line { text: root.data.text; weight: 600; height: 34px; overflow: elide; }
+        if root.data.score != "": Rectangle {
+            width: score.preferred-width;
+            score := Line {
+                y: (1 - root.roll) * 9px;
+                opacity: root.roll;
+                height: 34px;
+                text: root.data.score;
+                size: 15px;
+                weight: 600;
+            }
+        }
+        if root.data.overs != "": Line { text: root.data.overs; size: 12px; weight: 500; color: Theme.soft; height: 34px; }
+        if root.data.chase != "": Line { text: root.data.chase; size: 12px; weight: 600; color: Theme.gold; height: 34px; }
+        for b in root.last: VerticalLayout {
+            alignment: center;
+            Chip { ball: b; pop: root.pop; }
+        }
+    }
+}

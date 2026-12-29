@@ -1,0 +1,131 @@
+import { Theme } from "theme.slint";
+
+export struct Ball {
+    label: string,
+    kind: int, // 0 dot, 1 run, 2 four, 3 six, 4 wicket, 5 extra
+}
+
+// A line of text with a fixed height, so rows line up like they do in the Electron app.
+export component Line inherits Text {
+    in property <length> size: 13px;
+    in property <int> weight: 400;
+    font-size: size;
+    font-weight: weight;
+    color: Theme.ink;
+    vertical-alignment: center;
+    height: round(size / 1px * 1.38) * 1px;
+}
+
+export component Dot inherits Rectangle {
+    in property <int> kind; // 0 live, 1 idle, 2 no connection
+    width: 7px;
+    height: 7px;
+    border-radius: 3.5px;
+    background: kind == 0 ? Theme.live : kind == 2 ? Theme.gold : Theme.ink.with-alpha(0.5);
+}
+
+// One delivery. `pop` runs from 0 to 1 when the ball has just been bowled.
+export component Chip inherits Rectangle {
+    in property <Ball> ball;
+    in property <float> pop: 1;
+    private property <float> size: 0.4 + 0.6 * pop;
+    width: max(20px, label.preferred-width + 8px);
+    height: 20px;
+    Rectangle {
+        width: parent.width * root.size;
+        height: parent.height * root.size;
+        border-radius: self.height / 2;
+        opacity: min(1, root.pop * 1.4);
+        background: root.ball.kind == 2 ? Theme.green.with-alpha(0.3) : root.ball.kind == 3 ? Theme.gold : root.ball.kind == 4 ? Theme.live : Theme.fill;
+        label := Text {
+            text: root.ball.label;
+            font-size: (root.ball.kind == 5 ? 10px : 11px);
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: root.ball.kind == 2 ? Theme.green : root.ball.kind == 3 ? Theme.on-gold : root.ball.kind == 4 ? #ffffff : root.ball.kind == 1 ? Theme.ink : Theme.soft;
+        }
+    }
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> main;
+    in property <bool> active: true;
+    callback clicked;
+    height: 32px;
+    min-width: label.preferred-width + 20px;
+    horizontal-stretch: 1;
+    private property <color> calm: main ? Theme.accent.mix(Theme.fill, 0.34) : Theme.fill;
+    private property <color> hot: main ? Theme.accent.mix(Theme.fill, 0.52) : Theme.fill2;
+    touch := TouchArea {
+        enabled: root.active;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Rectangle {
+        width: parent.width * (touch.pressed ? 0.96 : 1);
+        height: parent.height * (touch.pressed ? 0.96 : 1);
+        border-radius: self.height / 2;
+        background: touch.has-hover ? root.hot : root.calm;
+        animate background { duration: 150ms; }
+        animate width, height { duration: 100ms; }
+        label := Text {
+            text: root.text;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    accessible-role: button;
+    accessible-label: root.text;
+}
+
+// The link to the page of the score service.
+export component Link inherits Rectangle {
+    in property <string> text;
+    in property <bool> active: true;
+    callback clicked;
+    width: label.preferred-width;
+    height: 16px;
+    touch := TouchArea {
+        enabled: root.active;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    label := Text {
+        x: 0;
+        text: root.text;
+        font-size: 11px;
+        color: touch.has-hover ? Theme.ink : Theme.soft;
+        vertical-alignment: center;
+        height: 100%;
+    }
+    Rectangle {
+        y: 14px;
+        height: 1px;
+        background: label.color.with-alpha(0.5);
+    }
+}
+
+export component Rule inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+// "Free limit reached" and when it ends.
+export component Warning inherits Rectangle {
+    in property <string> text;
+    height: 52px;
+    background: Theme.fill;
+    border-radius: 12px;
+    VerticalLayout {
+        padding: 8px;
+        padding-left: 11px;
+        padding-right: 11px;
+        Line { text: "Free limit reached"; weight: 700; }
+        Line { text: root.text; }
+    }
+}
