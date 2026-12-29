@@ -8,4 +8,8 @@
     <string name="channel">Live score</string>
     <string name="notice">Tap the island for the scorecard, hold it for the menu</string>
     <string name="quit">Quit</string>
+    <string name="capsule">Your phone can also show the score in the small capsule at the camera, like a food delivery. Turn on Live Updates (some phones say Live Alerts) for Cricket Island, then come back.</string>
+    <string name="turn_on">Open the setting</string>
+    <string name="capsule_help">Not every phone lets other apps use its capsule. The floating island works without it.</string>
+    <string name="go_on">Go on</string>
 </resources>
