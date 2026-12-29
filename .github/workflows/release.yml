@@ -41,6 +41,8 @@ jobs:
       ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
   publish:
     needs: [version, app, android]
+    # Without this line, a job that is skipped inside a called workflow (the emulator) could skip this one too.
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.app.result == 'success' && needs.android.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -59,6 +61,7 @@ jobs:
     uses: ./.github/workflows/mac.yml
   publish-mac:
     needs: [version, publish, mac]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.mac.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
