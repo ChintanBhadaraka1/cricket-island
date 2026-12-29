@@ -31,7 +31,6 @@ jobs:
   app:
     needs: version
     uses: ./.github/workflows/rust.yml
-    with: { release: true }
   publish:
     needs: [version, app]
     runs-on: ubuntu-latest
@@ -41,7 +40,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: files, pattern: 'cricket-island-*', merge-multiple: true }
-      - run: gh release create "$TAG" files/Cricket-Island-Setup.exe files/Cricket-Island-Linux.deb files/Cricket-Island-Linux.AppImage files/Cricket-Island-Linux.tar.gz files/Cricket-Island-macOS.zip --repo "$GITHUB_REPOSITORY" --title "Cricket Island $TAG" --target "$GITHUB_SHA" --generate-notes --latest
+      # Run again after a later Mac build, this adds the missing file to the same release.
+      - run: |
+          cd files
+          files=(Cricket-Island-Setup.exe Cricket-Island-Linux.deb Cricket-Island-Linux.AppImage Cricket-Island-Linux.tar.gz)
+          if [ -f Cricket-Island-macOS.zip ]; then files+=(Cricket-Island-macOS.zip); else echo '::warning::No file for Macs yet: GitHub had no free Mac. Run the job "app (macos)" again to add it'; fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --title "Cricket Island $TAG" --target "$GITHUB_SHA" --generate-notes --latest
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
