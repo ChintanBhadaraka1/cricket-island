@@ -563,7 +563,7 @@ pub fn open_page(url: &str) {
 
 /// macOS starts what has a file in this folder.
 fn startup_file() -> PathBuf {
-    library().join("LaunchAgents").join("local.cricket.island.rust.plist")
+    library().join("LaunchAgents").join("local.cricket.island.plist")
 }
 pub fn starts_at_login() -> bool {
     startup_file().exists()
@@ -585,7 +585,7 @@ fn write_startup(file: &std::path::Path) -> std::io::Result<()> {
     std::fs::write(
         file,
         format!(
-            "{head}\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>local.cricket.island.rust</string>\n<key>ProgramArguments</key><array><string>{exe}</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n"
+            "{head}\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>local.cricket.island</string>\n<key>ProgramArguments</key><array><string>{exe}</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n"
         ),
     )
 }

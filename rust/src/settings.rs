@@ -54,12 +54,12 @@ pub const MODES: [(Mode, &str, &str); 3] = [
     (Mode::Only(Source::SportScore), "sportscore", "SportScore only"),
 ];
 
-/// The folder for the settings. `ISLAND_PROFILE` chooses another one, for tests.
+/// The folder for the settings, the same as in version 1, so an update keeps them. `ISLAND_PROFILE` chooses another one, for tests.
 pub fn folder() -> PathBuf {
     if let Some(own) = std::env::var_os("ISLAND_PROFILE").filter(|p| !p.is_empty()) {
         return own.into();
     }
-    platform::config_folder().join("cricket-island-rust")
+    platform::config_folder().join("cricket-island")
 }
 fn file(folder: &Path) -> PathBuf {
     folder.join("island.json")

@@ -648,7 +648,7 @@ dependencies = [
 
 [[package]]
 name = "cricket-island"
-version = "2.0.0-alpha.1"
+version = "2.0.0"
 dependencies = [
  "chrono",
  "ksni",

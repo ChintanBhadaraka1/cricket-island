@@ -1,5 +1,5 @@
-; The setup file for Windows. It installs for this person only, without an administrator password, beside the Electron
-; version. Build: makensis -DAPP=<cricket-island.exe> -DLICENCES=<Licences.txt> -DVERSION=<2.0.0-alpha.1> -DOUT=<setup.exe> windows.nsi
+; The setup file for Windows. It installs for this person only, without an administrator password, and replaces
+; version 1, which was made with Electron. Build: makensis -DAPP=<cricket-island.exe> -DLICENCES=<Licences.txt> -DVERSION=<2.0.0> -DOUT=<setup.exe> windows.nsi
 Unicode true
 ManifestDPIAware true
 ManifestSupportedOS Win10
@@ -9,15 +9,16 @@ SetCompressor /SOLID lzma
 !include x64.nsh
 !include MUI2.nsh
 
-!define NAME "Cricket Island (Rust)"
+!define NAME "Cricket Island"
 !define EXE "Cricket Island.exe"
-!define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketIslandRust"
+!define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketIsland"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
+!define RUN_NAME "local.cricket.island"
 !define RUN_OK "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
 Name "${NAME}"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\cricket-island-rust"
+InstallDir "$LOCALAPPDATA\Programs\cricket-island"
 BrandingText "${NAME} ${VERSION}"
 AutoCloseWindow true
 ShowInstDetails nevershow
@@ -59,6 +60,18 @@ Section
     Quit
   ${EndIf}
   !insertmacro CloseIsland
+  ; Version 1 is in the same folder. Its own uninstaller takes it away; "--updated" makes it keep "Start with Windows".
+  ${If} ${FileExists} "$INSTDIR\resources\app.asar"
+    ${If} ${FileExists} "$INSTDIR\Uninstall Cricket Island.exe"
+      ExecWait '"$INSTDIR\Uninstall Cricket Island.exe" /S /currentuser --updated _?=$INSTDIR'
+    ${EndIf}
+    ${If} ${FileExists} "$INSTDIR\Cricket Island.exe"
+      MessageBox MB_ICONSTOP "The old version is still in use. Quit Cricket Island and open this file again." /SD IDOK
+      SetErrorLevel 3
+      Quit
+    ${EndIf}
+    RMDir /r "$INSTDIR"
+  ${EndIf}
   SetOutPath "$INSTDIR"
   ClearErrors
   File "/oname=${EXE}" "${APP}"
@@ -87,7 +100,7 @@ Section
   ${EndIf}
 SectionEnd
 
-; The settings stay, like with the Electron version. They are in %APPDATA%\cricket-island-rust.
+; The settings stay. They are in %APPDATA%\cricket-island.
 Section Uninstall
   !insertmacro CloseIsland
   Delete "$INSTDIR\${EXE}"
@@ -96,7 +109,7 @@ Section Uninstall
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${NAME}.lnk"
   Delete "$DESKTOP\${NAME}.lnk"
-  DeleteRegValue HKCU "${RUN}" "CricketIslandRust"
-  DeleteRegValue HKCU "${RUN_OK}" "CricketIslandRust"
+  DeleteRegValue HKCU "${RUN}" "${RUN_NAME}"
+  DeleteRegValue HKCU "${RUN_OK}" "${RUN_NAME}"
   DeleteRegKey HKCU "${ENTRY}"
 SectionEnd

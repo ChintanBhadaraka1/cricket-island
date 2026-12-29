@@ -754,8 +754,8 @@ pub fn open_page(url: &str) {
 }
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-/// Another name than the Electron app uses, so both can be installed.
-const RUN_NAME: &str = "CricketIslandRust";
+/// The same name as in version 1, so an update keeps the choice.
+const RUN_NAME: &str = "local.cricket.island";
 
 pub fn starts_at_login() -> bool {
     let (path, name) = (wide(RUN), wide(RUN_NAME));

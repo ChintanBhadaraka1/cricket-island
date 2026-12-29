@@ -357,6 +357,10 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     let Some(only) = platform::single::claim(&folder) else { return Ok(()) };
     let _only = only.listen(|| with_later(|core, p| p.signal(core, Signal::OpenedAgain)));
     let settings = Settings::load(&folder);
+    // Version 1 or a moved program may have left another path there.
+    if std::env::var_os("ISLAND_PROFILE").is_none() && platform::starts_at_login() {
+        platform::set_starts_at_login(true);
+    }
     let desktop = Desktop::install()?;
     desktop.listen(|what| with(move |core, p| p.signal(core, what)));
     let ui = Island::new()?;

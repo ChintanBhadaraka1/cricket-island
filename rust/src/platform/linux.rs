@@ -533,7 +533,7 @@ pub fn open_page(url: &str) {
 
 /// The desktop starts what has a file in this folder.
 fn startup_file() -> std::path::PathBuf {
-    config_folder().join("autostart").join("cricket-island-rust.desktop")
+    config_folder().join("autostart").join("cricket-island.desktop")
 }
 pub fn starts_at_login() -> bool {
     startup_file().exists()
@@ -563,7 +563,7 @@ fn startup_entry(exe: &str) -> String {
     }
     // TryExec: the desktop skips this file once the app has been removed
     format!(
-        "[Desktop Entry]\nType=Application\nName=Cricket Island\nExec=\"{quoted}\"\nTryExec={exe}\nIcon=cricket-island-rust\nTerminal=false\n"
+        "[Desktop Entry]\nType=Application\nName=Cricket Island\nExec=\"{quoted}\"\nTryExec={exe}\nIcon=cricket-island\nTerminal=false\n"
     )
 }
 

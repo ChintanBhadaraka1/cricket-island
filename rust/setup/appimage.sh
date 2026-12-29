@@ -3,7 +3,7 @@
 # Needs squashfs-tools. With RUNTIME=<file> it uses a runtime that is already there instead of downloading one.
 set -eu
 app=$(realpath "$1"); out=$(realpath "$2"); cd "$(dirname "$0")/.."
-name=cricket-island-rust
+name=cricket-island
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
 # The small program that starts an AppImage, in the version that electron-builder uses.
@@ -28,7 +28,7 @@ ln -s usr/bin/$name "$dir/AppRun"
 { cat "$out/Licences.txt"; printf '\r\n%s\r\n' 'This file starts with the AppImage runtime (MIT, https://github.com/AppImage/type2-runtime), which contains libfuse (LGPL-2.1), squashfuse (BSD-2-Clause), zstd, zlib and musl. Their source code and licences are linked there.'; } > "$dir/Licences.txt"
 
 # An AppImage is the runtime with a packed folder right behind it
-file=$out/Cricket-Island-Rust-Linux.AppImage
+file=$out/Cricket-Island-Linux.AppImage
 rm -f "$file"
 mksquashfs "$dir" "$file" -offset "$(stat -Lc %s "$runtime")" -comp zstd -Xcompression-level 22 -all-root -noappend -no-xattrs -no-progress -quiet
 dd if="$runtime" of="$file" conv=notrunc status=none

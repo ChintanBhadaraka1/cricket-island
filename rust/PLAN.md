@@ -71,16 +71,14 @@ Take the first item that is not ticked, push it, then go on with the next. The o
 
 One line for each choice made without asking the owner.
 
-- The Rust version starts beside the Electron app, not in place of it.
 - Windows comes first, then Linux, then macOS.
-- The Rust version calls itself 2.0.0-alpha.1 until the owner decides on a release.
 - macOS is built for Apple processors only.
 - The live dot and the ring's centre don't pulse, and the ring has small gaps between the balls so each one can be counted.
 - Dates in the list look like "Mon 28 Dec 7:30 PM" on every PC, instead of following the language of the system.
 - The card opens after the pointer has rested on the island for a moment (0.09 seconds), so it doesn't flash up in passing.
 - On Linux the program brings its own TLS (rustls with ring); Windows and macOS use the one of the system.
-- Settings of the Rust version are kept in a folder of their own (`cricket-island-rust`), so both versions can be installed. They don't share the match, the theme or the count of calls.
-- The Rust version doesn't turn on "Start with Windows" by itself, or both islands would appear after every start.
+- 29 Dec 2026: the owner decided to release it as version 2.0.0 in place of the Electron app, without a test on his own PC first. The setup file and the .deb replace version 1 and keep its settings.
+- The Rust version doesn't turn on "Start with Windows" by itself.
 - On Linux and macOS, a right click opens the menu inside the island, because not every desktop has a tray. A row with several choices goes on to the next one with each click.
 - The settings are saved at most once a minute while a match is followed, and at once after a change in the menu.
 - The setup file is made with NSIS on Linux and tried on a clean Windows PC in the workflow.

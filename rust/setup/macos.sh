@@ -14,7 +14,7 @@ cat > "$bundle/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>local.cricket.island.rust</string>
+<key>CFBundleIdentifier</key><string>local.cricket.island</string>
 <key>CFBundleName</key><string>Cricket Island</string>
 <key>CFBundleExecutable</key><string>cricket-island</string>
 <key>CFBundleIconFile</key><string>icon</string>
@@ -29,4 +29,4 @@ P
 # Signed without an identity: Apple processors don't run a program that has no signature at all
 codesign --force --sign - "$work/Cricket Island.app"
 codesign --verify "$work/Cricket Island.app"
-ditto -c -k --keepParent "$work/Cricket Island.app" "$out/Cricket-Island-Rust-macOS.zip"
+ditto -c -k --keepParent "$work/Cricket Island.app" "$out/Cricket-Island-macOS.zip"
