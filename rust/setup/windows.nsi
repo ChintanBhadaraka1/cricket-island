@@ -13,6 +13,8 @@ SetCompressor /SOLID lzma
 !define EXE "Cricket Island.exe"
 !define ENTRY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketIsland"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
+; The name that version 1 has in the registry
+!define VERSION1 "e4e03304-754a-5526-9f93-1b3c58e3bae2"
 !define RUN_NAME "local.cricket.island"
 !define RUN_OK "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
@@ -60,25 +62,36 @@ Section
     Quit
   ${EndIf}
   !insertmacro CloseIsland
-  ; Version 1 is in the same folder. Its own uninstaller takes it away; "--updated" makes it keep "Start with Windows".
+  ; Version 1 is in the same folder. Its own uninstaller doesn't work from there, so this does the same: the settings and
+  ; "Start with Windows" stay, and the icons are replaced below.
   ${If} ${FileExists} "$INSTDIR\resources\app.asar"
-    ; Its uninstaller gives up while the island runs. Ask it to quit, which saves its settings, and then make sure.
+    ; Ask the island to quit, which saves its settings, and then make sure.
     ReadEnvStr $1 USERNAME
     nsExec::Exec 'taskkill /IM "${EXE}" /FI "USERNAME eq $1"'
     Pop $0
     Sleep 2000
     nsExec::Exec 'taskkill /F /T /IM "${EXE}" /FI "USERNAME eq $1"'
     Pop $0
-    Sleep 700
-    ${If} ${FileExists} "$INSTDIR\Uninstall Cricket Island.exe"
-      ExecWait '"$INSTDIR\Uninstall Cricket Island.exe" /S /currentuser --updated _?=$INSTDIR'
-    ${EndIf}
-    ${If} ${FileExists} "$INSTDIR\Cricket Island.exe"
+    ; Moving the folder works completely or not at all, so a file in use never leaves half an app behind.
+    RMDir /r "$INSTDIR.old"
+    StrCpy $1 0
+    ${Do}
+      Sleep 500
+      ClearErrors
+      Rename "$INSTDIR" "$INSTDIR.old"
+      ${IfNot} ${Errors}
+        ${ExitDo}
+      ${EndIf}
+      IntOp $1 $1 + 1
+    ${LoopUntil} $1 > 20
+    ${If} ${FileExists} "$INSTDIR\resources\app.asar"
       MessageBox MB_ICONSTOP "The old version is still in use. Quit Cricket Island and open this file again." /SD IDOK
       SetErrorLevel 3
       Quit
     ${EndIf}
-    RMDir /r "$INSTDIR"
+    RMDir /r "$INSTDIR.old"
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${VERSION1}"
+    DeleteRegKey HKCU "Software\${VERSION1}"
   ${EndIf}
   SetOutPath "$INSTDIR"
   ClearErrors
