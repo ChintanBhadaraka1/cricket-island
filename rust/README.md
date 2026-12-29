@@ -25,22 +25,22 @@ On both, a right click on the island opens the menu too.
 
 ## How small it is
 
-Measured by GitHub on 28 Dec 2026, on a clean PC for each system, with the demo match:
+Measured by GitHub on 28 and 29 Dec 2026, on a clean PC for each system, with the demo match:
 
 | | Rust on Windows | Rust on Linux | Electron on Windows |
 |---|---|---|---|
 | Download | 3.7 MB setup file | 4.7 MB .deb | 106 MB setup file |
 | On the disk | 8 MB | 11 MB | not measured |
-| RAM, showing the pill | 21 MB, of which 4 MB its own | 12 MB | not measured |
-| CPU while paused | 0% | 0% | not measured |
+| RAM, showing the pill | 24 MB, of which 4 MB its own | 12 MB | not measured |
+| CPU while paused | 0.2 to 0.3% of one core, for the live glass | 0% | not measured |
 | Ready after the start | 0.3 to 0.6 seconds | not measured | not measured |
 
 One frame of the card opening takes about 5 ms to paint at 200% scaling, measured on a Linux test machine, so there is time left for 60 frames a second.
 
 ## What is different from the Electron version
 
-- No live blur behind the island: it would need a live picture of the screen. The glass is a little denser instead, and the island shows up in screenshots and screen sharing.
-- The live dot doesn't pulse, so the program does nothing at all between two scores.
+- The live glass blur on Windows looks the same, but it only reads the small part of the screen behind the island, and less often while nothing moves there. That picture stays in memory and is never saved or sent. As before, the island is left out of screenshots while it is on; turn off **Live glass blur** in the menu to include it.
+- The live dot doesn't pulse.
 - The pointer stays an arrow over the buttons, and times always look like "7:30 PM".
 - It keeps its own settings, in `%APPDATA%\cricket-island-rust` on Windows and `~/.config/cricket-island-rust` on Linux.
 

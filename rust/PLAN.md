@@ -21,7 +21,7 @@ First check, 29 Dec 2026: an empty Slint 1.19.1 pill (winit + software renderer)
 - Score code, events and settings are plain Rust modules without UI, so they can be tested in the cloud.
 - System-specific window code goes in `rust/src/platform/` with one file each for Windows, Linux and macOS.
 - The window is as big as the visible island and changes size with it, so no pointer polling is needed.
-- No screen capture for the glass. Windows uses its own backdrop if it looks right with the rounded shape, otherwise a translucent look. Linux and macOS start with the translucent look.
+- The owner wants the same look as the Electron app, so Windows blurs a very small picture of what is behind the island (`src/behind.rs`). Linux and macOS have the dense glass.
 - No timer or animation runs while nothing changes. The live dot does not pulse forever.
 - Same rules as `CONTRIBUTING.md`: free, no keys, no tracking, fair to the score providers, "Powered by SportScore" link kept.
 - Slint is used under its royalty-free licence, which asks for credit in the app. Checked on 29 Dec 2026: the Slint badge must be on a public page where the program can be downloaded. It is in `rust/README.md`; a release also needs it on the website.
@@ -83,9 +83,8 @@ One line for each choice made without asking the owner.
 - The Rust version doesn't turn on "Start with Windows" by itself, or both islands would appear after every start.
 - On Linux and macOS, a right click opens the menu inside the island, because not every desktop has a tray. A row with several choices goes on to the next one with each click.
 - The settings are saved at most once a minute while a match is followed, and at once after a change in the menu.
-- Windows gets the see-through glass without blur: its own backdrop only fits square windows or small corners, not a pill.
 - The setup file is made with NSIS on Linux and tried on a clean Windows PC in the workflow.
-- The glass lets through 3 to 4% of what is behind it. More made text on a busy window hard to read, because nothing is blurred.
+- Without the live blur, the glass lets through 3 to 4% of what is behind it. More made text on a busy window hard to read, because nothing is blurred.
 - Besides the .deb there is a .tar.gz with only the program, and an AppImage, for Fedora, Arch and others.
 - The AppImage uses the runtime from electron-builder's tools instead of appimagetool. Its checksum comes from their npm package.
 - The AppImage brings no libraries along and needs glibc 2.39 (2024) or newer, like the .deb.

@@ -17,7 +17,7 @@ GitHub already checks on a clean Windows PC that setup, update and removal work,
 
 - [ ] Choose **Play demo**. The island grows, shrinks and changes smoothly, without flicker or jumps.
 - [ ] Text is sharp, also if your screen uses 125% or 150% scaling.
-- [ ] You can still read the island well over a busy window, a white page and a dark one. It has no live blur, so the glass is denser than before.
+- [ ] You can still read the island well over a busy window, a white page and a dark one. The glass blurs what is behind it, like the Electron version.
 - [ ] Clicks just beside the island reach the window behind it. (The soft shadow, about half a centimetre around it, may still catch a click.)
 - [ ] The right click on the island and on the red ball in the tray both open the menu, and a click elsewhere closes it.
 - [ ] Ctrl+Alt+P pauses and Ctrl+Alt+I hides, also while you are in another app.
