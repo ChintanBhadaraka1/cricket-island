@@ -43,12 +43,16 @@ sleep 1; picture card
 s=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 adb shell input tap $((${s%x*} / 2)) $((${s#*x} * 8 / 10))
 check "a tap beside it closes the card" until_ok tall $((d * 30 / 160)) $((d * 110 / 160))
+# A slow emulator may have used up the short demo match by now, and only a running one has moments to play.
+adb shell am force-stop $app; adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -W -n $app/.StartActivity --ez demo true >/dev/null
+check "it starts again" until_ok tall $((d * 30 / 160)) $((d * 110 / 160))
 pid=$(adb shell pidof $app:island | tr -d '\r')
 say "RAM of the island: $(adb shell dumpsys meminfo $pid | awk '/TOTAL PSS:/{printf "%.0f MB", $3 / 1024}' | head -1)"
 # The island must not slow other apps down: how smoothly do the settings scroll, without and with it?
 frames() { adb shell dumpsys gfxinfo $app:island | awk -F': ' '/Total frames rendered/{print $2; exit}' | tr -d '\r'; }
 scroll() {
-  adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
+  adb shell am force-stop com.android.settings; adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
   adb shell dumpsys gfxinfo com.android.settings reset >/dev/null
   for _ in 1 2 3 4 5 6; do adb shell input swipe 500 1500 500 500 250; adb shell input swipe 500 600 500 1500 250; done
   adb shell dumpsys gfxinfo com.android.settings | tr -d '\r' | awk -F': ' '/Total frames|^Janky frames:|50th|90th/{printf "%s=%s ", $1, $2}'
