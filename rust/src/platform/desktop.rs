@@ -18,6 +18,15 @@ use std::time::Duration;
 #[repr(transparent)]
 pub struct Bgra(pub u32);
 
+impl Bgra {
+    /// Red, green, blue and alpha, with the colours no longer multiplied by alpha.
+    pub fn straight(self) -> [u8; 4] {
+        let [b, g, r, a] = self.0.to_le_bytes();
+        let part = |c: u8| if a == 0 { 0 } else { (c as u32 * 255 / a as u32).min(255) as u8 };
+        [part(r), part(g), part(b), a]
+    }
+}
+
 impl From<Bgra> for PremultipliedRgbaColor {
     fn from(p: Bgra) -> Self {
         let [blue, green, red, alpha] = p.0.to_le_bytes();
@@ -127,6 +136,8 @@ impl Desktop {
             if old.is_none_or(|o| (o.width, o.height) != (area.width, area.height)) {
                 i.window.set_size(PhysicalSize::new(area.width as u32, area.height as u32));
             }
+            #[cfg(windows)]
+            i.native.look_behind(i.stage.get(), free, scale);
             let room = (i.stage.get().room * scale).round() as i32;
             i.native.set_touchable(super::Area {
                 x: room,
@@ -168,6 +179,19 @@ impl Desktop {
     #[cfg(windows)]
     pub fn open_menu(&self) {
         self.0.native.open_menu();
+    }
+    /// Turns the clear glass with the blurred screen behind it on or off. Only Windows can leave the island itself out of
+    /// that picture.
+    #[cfg(windows)]
+    pub fn set_glass(&self, on: bool) {
+        self.0.native.set_glass(on);
+    }
+    /// Whether there is a picture of what is behind the island.
+    pub fn sees_behind(&self) -> bool {
+        #[cfg(windows)]
+        return self.0.native.sees_behind();
+        #[cfg(not(windows))]
+        false
     }
     /// Puts the island above other windows that also want to stay on top.
     pub fn raise(&self) {

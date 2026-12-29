@@ -1,5 +1,8 @@
 //! A window without a screen, for pictures of the interface. Time stands still unless it is moved on by hand.
 
+use super::{Area, Bgra};
+use crate::behind::{Behind, CELL};
+use crate::glass;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter, WindowEvent};
 use slint::{PhysicalSize, PlatformError};
@@ -79,17 +82,42 @@ impl Headless {
 }
 
 impl Picture {
+    /// Fills the clear glass with a blurred stadium, the way Windows does it with the real screen.
+    pub fn blur_stadium(&mut self, scale: f32) {
+        let Some(painted) = glass::last().filter(|g| g.live) else { return };
+        let at = Area { x: 0, y: 0, width: self.width as i32, height: self.height as i32 };
+        let count = |size: u32| ((size as f32 / (CELL * scale)).round() as usize).max(1);
+        let (columns, rows) = (count(self.width), count(self.height));
+        let cell = |i: usize| {
+            let (x, y) = ((i % columns) as f32 + 0.5, (i / columns) as f32 + 0.5);
+            let [r, g, b] = stadium(x / columns as f32, y / rows as f32).map(|c| c as u8);
+            Bgra(u32::from_le_bytes([b, g, r, 255]))
+        };
+        let cells: Vec<_> = (0..columns * rows).map(cell).collect();
+        let Some(behind) = Behind::new(at, columns, rows, &cells) else { return };
+        let premultiply = |c: u8, a: u8| (c as u32 * a as u32 / 255) as u8;
+        let pixels: Vec<Bgra> = self
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&[r, g, b, a]| Bgra(u32::from_le_bytes([premultiply(b, a), premultiply(g, a), premultiply(r, a), a])))
+            .collect();
+        let mut out = pixels.clone();
+        behind.compose(&pixels, &mut out, at, painted.shape, painted.dark);
+        for (to, p) in self.rgba.as_chunks_mut::<4>().0.iter_mut().zip(out) {
+            *to = p.straight();
+        }
+    }
+
     /// Puts the picture on a stadium at dusk, like the pictures in docs/images, to judge the glass.
     pub fn on_stadium(&mut self) {
         let (w, h) = (self.width as f32, self.height as f32);
         for (i, p) in self.rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             let (x, y) = ((i as u32 % self.width) as f32 / w, (i as u32 / self.width) as f32 / h);
-            let sky = [24.0 + 80.0 * y, 32.0 + 40.0 * y, 82.0 + 60.0 * y];
-            let grass = [44.0, 140.0, 78.0];
-            let light = (1.0 - ((x - 0.12) * 5.0).hypot((y - 0.2) * 3.0)).max(0.0) * 170.0;
+            let back = stadium(x, y);
             for c in 0..3 {
-                let back = if y > 0.72 + 0.05 * (x - 0.5).abs() { grass[c] } else { (sky[c] + light).min(255.0) };
-                p[c] = ((p[c] as f32 * p[3] as f32 + back * (255.0 - p[3] as f32)) / 255.0) as u8;
+                p[c] = ((p[c] as f32 * p[3] as f32 + back[c] * (255.0 - p[3] as f32)) / 255.0) as u8;
             }
             p[3] = 255;
         }
@@ -132,6 +160,15 @@ impl Picture {
         }
         std::fs::write(file, png)
     }
+}
+
+/// The colour of the made-up stadium at a place from 0 to 1.
+fn stadium(x: f32, y: f32) -> [f32; 3] {
+    if y > 0.72 + 0.05 * (x - 0.5).abs() {
+        return [44.0, 140.0, 78.0];
+    }
+    let light = (1.0 - ((x - 0.12) * 5.0).hypot((y - 0.2) * 3.0)).max(0.0) * 170.0;
+    [24.0 + 80.0 * y, 32.0 + 40.0 * y, 82.0 + 60.0 * y].map(|c| (c + light).min(255.0))
 }
 
 fn crc32(data: &[u8]) -> u32 {

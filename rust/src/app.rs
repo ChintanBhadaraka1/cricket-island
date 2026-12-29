@@ -203,6 +203,7 @@ impl Parts {
             theme.set_accent(slint::Color::from_rgb_u8(r, g, b));
         }
         theme.set_calm(platform::reduced_motion());
+        theme.set_see_through(self.settings.glass && self.desktop.sees_behind());
     }
     fn apply_place(&mut self) {
         self.view.ui.set_at_bottom(self.settings.v == Vertical::Bottom);
@@ -229,6 +230,12 @@ impl Parts {
                 "Theme",
                 (menu::LOOK..).zip(LOOKS).map(|(id, l)| (id, l.2.into(), l.0 == self.settings.look)).collect(),
             ),
+            #[cfg(windows)]
+            Item::Tick {
+                id: menu::GLASS,
+                label: "Live glass blur (island stays out of screenshots)".into(),
+                on: self.settings.glass,
+            },
             entry(menu::REFRESH, "Refresh now", ""),
             entry(menu::DEMO, "Play demo", ""),
             Item::Line,
@@ -276,6 +283,12 @@ impl Parts {
             menu::REFRESH => self.refresh(core),
             menu::DEMO => core.play_demo(self),
             menu::LOGIN => platform::set_starts_at_login(!platform::starts_at_login()),
+            #[cfg(windows)]
+            menu::GLASS => {
+                self.settings.glass = !self.settings.glass;
+                self.apply_look();
+                self.desktop.set_glass(self.settings.glass);
+            }
             menu::ESPN => platform::open_page(Source::Espn.home()),
             menu::SPORTSCORE => platform::open_page(Source::SportScore.home()),
             menu::SLINT => platform::open_page("https://slint.dev/"),
@@ -316,6 +329,8 @@ mod menu {
     pub const SPORTSCORE: u32 = 8;
     pub const SLINT: u32 = 9;
     pub const QUIT: u32 = 10;
+    #[cfg(windows)]
+    pub const GLASS: u32 = 11;
     pub const SOURCE: u32 = 100;
     pub const PLACE: u32 = 200;
     pub const LOOK: u32 = 300;
@@ -407,6 +422,8 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
             core.begin(p)
         }
         p.apply_place();
+        #[cfg(windows)]
+        p.desktop.set_glass(p.settings.glass);
         p.desktop.set_visible(true);
         p.desktop.set_tray();
         p.show_menu(core);

@@ -81,9 +81,9 @@ fn connect(ui: &Island, chart: &Rc<RefCell<(Skyline, Color)>>) {
     }
     let scale = |ui: &Island| ui.window().scale_factor();
     let weak = ui.as_weak();
-    ui.on_paint_glass(move |width, height, x, y, w, h, radius, dark| {
+    ui.on_paint_glass(move |width, height, x, y, w, h, radius, dark, live| {
         let px = weak.upgrade().map_or(1.0, |ui| scale(&ui));
-        glass::paint(width.round() as u32, height.round() as u32, glass::Shape { x, y, w, h, radius }, dark, px)
+        glass::paint(width.round() as u32, height.round() as u32, glass::Shape { x, y, w, h, radius }, dark, live, px)
     });
     let weak = ui.as_weak();
     ui.on_paint_ring(move |balls, state| {

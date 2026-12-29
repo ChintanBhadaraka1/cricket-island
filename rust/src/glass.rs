@@ -2,6 +2,7 @@
 //! That gives clean edges at every size, so it also looks right in the middle of an animation.
 
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+use std::cell::Cell;
 
 /// The island inside the window, in real pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -14,6 +15,11 @@ pub struct Shape {
 }
 
 impl Shape {
+    /// How much of a pixel the island covers, from 0 to 1.
+    pub fn cover(&self, px: f32, py: f32) -> f32 {
+        (0.5 - self.distance(px, py)).clamp(0.0, 1.0)
+    }
+
     /// Distance from the edge: negative inside, positive outside.
     fn distance(&self, px: f32, py: f32) -> f32 {
         let (hw, hh) = (self.w / 2.0, self.h / 2.0);
@@ -41,11 +47,39 @@ const DARK: Look =
 const LIGHT: Look =
     Look { tint: [244.0, 244.0, 248.0, 0.97], sheen: 0.55, rim_bright: 1.0, rim_dim: 0.55, shadow: 0.26 };
 
+// With a blurred picture of what is behind it (`behind.rs`), the glass is as clear as in the Electron app.
+const DARK_LIVE: Look =
+    Look { tint: [24.0, 24.0, 27.0, 0.60], sheen: 0.10, rim_bright: 0.62, rim_dim: 0.10, shadow: 0.34 };
+const LIGHT_LIVE: Look =
+    Look { tint: [248.0, 248.0, 251.0, 0.74], sheen: 0.10, rim_bright: 1.0, rim_dim: 0.45, shadow: 0.26 };
+
+/// The glass as it was painted last.
+#[derive(Clone, Copy)]
+pub struct Painted {
+    pub shape: Shape,
+    pub dark: bool,
+    /// Clear glass, which needs the picture behind it.
+    pub live: bool,
+}
+thread_local! {
+    static LAST: Cell<Option<Painted>> = const { Cell::new(None) };
+}
+pub fn last() -> Option<Painted> {
+    LAST.get()
+}
+
 /// `px` is the number of real pixels in a logical one.
-pub fn paint(width: u32, height: u32, shape: Shape, dark: bool, px: f32) -> Image {
+pub fn paint(width: u32, height: u32, shape: Shape, dark: bool, live: bool, px: f32) -> Image {
+    LAST.set(Some(Painted { shape, dark, live }));
+    let look = match (dark, live) {
+        (true, false) => &DARK,
+        (false, false) => &LIGHT,
+        (true, true) => &DARK_LIVE,
+        (false, true) => &LIGHT_LIVE,
+    };
     let (width, height) = (width.clamp(1, 4096), height.clamp(1, 4096));
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width, height);
-    fill(buffer.make_mut_slice(), width as usize, shape, if dark { &DARK } else { &LIGHT }, px.max(0.5));
+    fill(buffer.make_mut_slice(), width as usize, shape, look, px.max(0.5));
     Image::from_rgba8_premultiplied(buffer)
 }
 

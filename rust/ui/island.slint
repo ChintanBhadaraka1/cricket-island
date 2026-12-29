@@ -79,7 +79,7 @@ export component Island inherits Window {
     callback menu;
     callback chosen(int);
 
-    pure callback paint-glass(float, float, float, float, float, float, float, bool) -> image;
+    pure callback paint-glass(float, float, float, float, float, float, float, bool, bool) -> image;
     pure callback paint-ring <=> pill-view.paint-ring;
     pure callback paint-skyline <=> card-view.paint-skyline;
     pure callback paint-scene <=> event-view.paint-scene;
@@ -108,7 +108,7 @@ export component Island inherits Window {
         y: 0;
         width: root.width;
         height: root.height;
-        source: root.paint-glass(root.width / 1px * root.pixels, root.height / 1px * root.pixels, body.x / 1px * root.pixels, body.y / 1px * root.pixels, body.width / 1px * root.pixels, body.height / 1px * root.pixels, body.border-radius / 1px * root.pixels, Theme.dark);
+        source: root.paint-glass(root.width / 1px * root.pixels, root.height / 1px * root.pixels, body.x / 1px * root.pixels, body.y / 1px * root.pixels, body.width / 1px * root.pixels, body.height / 1px * root.pixels, body.border-radius / 1px * root.pixels, Theme.dark, Theme.see-through);
     }
 
     body := Rectangle {

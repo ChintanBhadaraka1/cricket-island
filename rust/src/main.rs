@@ -2,6 +2,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
+mod behind;
 mod core;
 mod glass;
 mod net;
@@ -24,7 +25,8 @@ const HELP: &str = "Cricket Island
       --at <ms>             this long after the view opened (default: when it has settled)
       --light               light theme
       --scale <number>      display scaling (default 2)
-      --backdrop            put a stadium behind it";
+      --backdrop            put a stadium behind it
+      --blur                clear glass with that stadium blurred behind it, as on Windows";
 
 pub type Outcome = Result<(), Box<dyn std::error::Error>>;
 
@@ -44,6 +46,7 @@ fn main() -> ExitCode {
             scale: value("--scale").and_then(|s| s.parse().ok()).unwrap_or(2.0f32).clamp(0.5, 4.0),
             dark: !has("--light"),
             backdrop: has("--backdrop"),
+            blur: has("--blur"),
         }),
         None => app::run(app::Options { demo: has("--demo") }),
     };

@@ -17,14 +17,22 @@ pub enum Look {
     Light,
 }
 
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     pub v: Vertical,
     pub h: Horizontal,
     pub look: Look,
+    /// The live blurred picture behind the glass (Windows only).
+    pub glass: bool,
     pub mode: Mode,
     pub usage: [Usage; 2],
     pub last: Option<Last>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self::read(&Value::Null)
+    }
 }
 
 /// Positions, looks and sources with their names in the file and in the menu.
@@ -83,6 +91,7 @@ impl Settings {
             v,
             h,
             look: LOOKS.iter().find(|l| l.1 == named("theme")).map_or(Look::System, |l| l.0),
+            glass: j["glass"].as_bool().unwrap_or(true),
             mode: MODES.iter().find(|m| m.1 == named("source")).map_or(Mode::Auto, |m| m.0),
             usage: [usage("espn"), usage("sportscore")],
             last: read_last(&j["last"]),
@@ -104,6 +113,7 @@ impl Settings {
         json!({
             "position": self.position(),
             "theme": LOOKS.iter().find(|l| l.0 == self.look).map(|l| l.1),
+            "glass": self.glass,
             "source": MODES.iter().find(|m| m.0 == self.mode).map(|m| m.1),
             "usage": { "espn": usage(self.usage[0]), "sportscore": usage(self.usage[1]) },
             "last": last,
@@ -143,6 +153,7 @@ mod tests {
             v: Vertical::Bottom,
             h: Horizontal::Right,
             look: Look::Light,
+            glass: false,
             mode: Mode::Only(Source::Espn),
             usage: [Usage { start: 5, count: 7, blocked_until: 9 }, Usage::default()],
             last: Some(Last {

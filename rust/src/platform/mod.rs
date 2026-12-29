@@ -7,7 +7,7 @@ pub mod headless;
 pub mod single;
 
 mod desktop;
-pub use desktop::Desktop;
+pub use desktop::{Bgra, Desktop};
 
 #[cfg(target_os = "linux")]
 #[path = "linux_bus.rs"]

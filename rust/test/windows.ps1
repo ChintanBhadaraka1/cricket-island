@@ -16,6 +16,8 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr h, out uint a);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(System.Drawing.Point p);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -26,7 +28,9 @@ public static class W {
 [W]::SetProcessDPIAware() | Out-Null
 
 $failed = 0
-function Check($what, $ok) { if ($ok) { "ok: $what" } else { $script:failed++; "FAILED: $what" } }
+# The notices also show on the page of the run, so nobody has to look through the log.
+function Check($what, $ok) { if ($ok) { "ok: $what" } else { $script:failed++; "::error::FAILED: $what" } }
+function Tell($what) { "::notice::$what" }
 function Wait-Until($test, $tries = 40) { for ($i = 0; $i -lt $tries; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }; $false }
 function Island { [W]::FindWindow('CricketIslandWindow', [IntPtr]::Zero) }
 function Place { $r = New-Object W+RECT; [W]::GetWindowRect((Island), [ref]$r) | Out-Null; $r }
@@ -38,6 +42,29 @@ function Picture($name) {
   $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
   $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size)
   $i.Save((Join-Path $Pictures "$name.png")); $g.Dispose(); $i
+}
+
+# The island is left out of screenshots while it shows the blurred screen, so it saves its own picture.
+function Own-Picture($name) {
+  $file = Join-Path $env:ISLAND_PROFILE 'window.png'
+  Remove-Item $file -ErrorAction SilentlyContinue
+  [W]::PostMessage((Island), 0x8006, 0, 0) | Out-Null
+  if (-not (Wait-Until { Test-Path $file })) { return $null }
+  Start-Sleep -Milliseconds 200
+  $to = Join-Path $Pictures "$name.png"; Copy-Item $file $to -Force
+  $i = [System.Drawing.Image]::FromFile($to); $b = New-Object System.Drawing.Bitmap $i; $i.Dispose(); $b
+}
+# The colour of the glass near the left end of the island, where there is no text
+function Glass-Colour($name) {
+  $b = Own-Picture $name
+  if (-not $b) { return [System.Drawing.Color]::Empty }
+  $c = $b.GetPixel([int]($b.Width / 2), [int]($b.Height - 22 - 4)); $b.Dispose(); $c
+}
+function Behind($colour) {
+  $f = New-Object System.Windows.Forms.Form
+  $f.FormBorderStyle = 'None'; $f.StartPosition = 'Manual'; $f.BackColor = $colour; $f.ShowInTaskbar = $false
+  $f.Bounds = New-Object System.Drawing.Rectangle 0, 0, $screen.Width, 700
+  $f.Show(); [System.Windows.Forms.Application]::DoEvents(); $f.Refresh(); $f
 }
 
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -63,9 +90,19 @@ Check 'clicks beside it reach the window behind' ($corner -ne (Island))
 $inside = [W]::WindowFromPoint((New-Object System.Drawing.Point $middle, 25))
 Check 'clicks on it reach the island' ($inside -eq (Island))
 
+$affinity = 0; [W]::GetWindowDisplayAffinity((Island), [ref]$affinity) | Out-Null
+Check 'the island is left out of screenshots, so it never sees itself' ($affinity -eq 0x11)
+$red = Behind 'Red'; Start-Sleep -Milliseconds 1800
+$c = Glass-Colour 'glass-red'; Tell "glass over red: $c"
+Check 'the glass turns red over a red window' ($c.R -gt $c.G + 30 -and $c.R -gt $c.B + 30)
+$red.BackColor = 'Blue'; $red.Refresh(); [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 1800
+$c = Glass-Colour 'glass-blue'; Tell "glass over blue: $c"
+Check 'and blue when that window turns blue' ($c.B -gt $c.R + 30 -and $c.B -gt $c.G + 30)
+$red.Close(); $red.Dispose(); [System.Windows.Forms.Application]::DoEvents()
+
 [W]::SetCursorPos($middle, 25) | Out-Null; Start-Sleep -Milliseconds 50; [W]::mouse_event(1, 2, 0, 0, 0)
 Check 'pointing at it opens the card' (Wait-Until { $r = Place; ($r.B - $r.T) -gt 300 })
-Start-Sleep -Milliseconds 900; (Picture 'card').Dispose()
+Start-Sleep -Milliseconds 900; $b = Own-Picture 'card'; if ($b) { $b.Dispose() }
 [W]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(0x10, 0, 0, 0, 0)
 Check 'a right click opens the menu' (Wait-Until { Menu-Open })
 Start-Sleep -Milliseconds 400; (Picture 'menu').Dispose()
@@ -73,7 +110,7 @@ Key 0x1B
 Check 'Escape closes the menu' (Wait-Until { -not (Menu-Open) })
 [W]::SetCursorPos(20, $screen.Height - 20) | Out-Null
 Check 'it shrinks when the pointer leaves' (Wait-Until { $r = Place; ($r.B - $r.T) -lt 200 })
-foreach ($n in 1..6) { Start-Sleep -Milliseconds 1500; (Picture "moment$n").Dispose() }
+foreach ($n in 1..6) { Start-Sleep -Milliseconds 1500; $b = Own-Picture "moment$n"; if ($b) { $b.Dispose() } }
 
 Shortcut 0x49
 Check 'Ctrl+Alt+I hides it' (Wait-Until { -not [W]::IsWindowVisible((Island)) })
@@ -87,11 +124,10 @@ $cpu = $p.TotalProcessorTime.TotalMilliseconds
 Start-Sleep -Seconds 10
 $p.Refresh()
 $used = $p.TotalProcessorTime.TotalMilliseconds - $cpu
-"RAM while showing the pill: {0:N1} MB in use, {1:N1} MB private" -f ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB)
-"CPU while paused: {0:N2}% of one core" -f ($used / 100)
+Tell ("RAM while showing the pill: {0:N1} MB in use, {1:N1} MB private" -f ($p.WorkingSet64 / 1MB), ($p.PrivateMemorySize64 / 1MB))
+Tell ("CPU while paused, with live glass: {0:N2}% of one core" -f ($used / 100))
 Check 'it uses less than 60 MB' ($p.WorkingSet64 -lt 60MB)
-Check 'it does nothing while nothing changes' ($used -lt 100)
-(Picture 'paused').Dispose()
+Check 'it does next to nothing while nothing changes' ($used -lt 300)
 
 # Quit from the menu, so the settings are saved
 [W]::SetCursorPos($middle, 25) | Out-Null; [W]::mouse_event(1, 1, 0, 0, 0); Start-Sleep -Milliseconds 900

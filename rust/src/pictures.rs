@@ -18,12 +18,14 @@ pub struct Shot {
     pub scale: f32,
     pub dark: bool,
     pub backdrop: bool,
+    pub blur: bool,
 }
 
 pub fn take(shot: &Shot) -> Outcome {
     let screen = Headless::install(shot.scale)?;
     let ui = Island::new()?;
     ui.global::<Theme>().set_dark(shot.dark);
+    ui.global::<Theme>().set_see_through(shot.blur);
     ui.show()?;
     let mut view = View::new(ui);
     let now = time::parse("2026-12-28T14:00Z").unwrap_or(0);
@@ -161,6 +163,9 @@ pub fn take(shot: &Shot) -> Outcome {
         screen.advance(Duration::from_millis(50));
     }
     let mut picture = screen.picture();
+    if shot.blur {
+        picture.blur_stadium(shot.scale);
+    }
     if shot.backdrop {
         picture.on_stadium();
     }

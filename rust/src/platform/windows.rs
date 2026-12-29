@@ -1,14 +1,16 @@
 //! Windows: a layered window. `UpdateLayeredWindow` moves, resizes and paints in one step, blends every pixel with what
 //! is behind it, and lets clicks through where the window is fully clear.
 
-use super::{Area, Item, Signal, desktop::Bgra, desktop::Desktop};
+use super::{Area, Item, Signal, Stage, desktop::Bgra, desktop::Desktop, headless::Picture};
+use crate::behind::{Behind, CELL};
+use crate::glass;
 use slint::LogicalPosition;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, SoftwareRenderer};
 use slint::platform::{PointerEventButton, WindowEvent};
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::{Dwm::DwmFlush, Gdi::*};
@@ -26,6 +28,10 @@ const TRAY: u32 = WM_APP + 2;
 const MENU: u32 = WM_APP + 3;
 /// Another copy of the app was started.
 const AGAIN: u32 = WM_APP + 4;
+/// There is a new picture of what is behind the island.
+const BEHIND: u32 = WM_APP + 5;
+/// Test runs only: save the window's own picture, because the island is left out of screenshots.
+const PICTURE: u32 = WM_APP + 6;
 const CLASS: &str = "CricketIslandWindow";
 const KEY_PAUSE: i32 = 1;
 const KEY_HIDE: i32 = 2;
@@ -38,7 +44,13 @@ thread_local! {
 pub struct Native {
     hwnd: HWND,
     window: Rc<MinimalSoftwareWindow>,
+    /// What Slint painted
     canvas: RefCell<Option<Canvas>>,
+    /// The same with the blurred screen in the glass
+    filled: RefCell<Option<Canvas>>,
+    place: Cell<Area>,
+    watch: Arc<Watch>,
+    behind: RefCell<Option<Behind>>,
     tracking: Cell<bool>,
     menu: RefCell<Vec<Item>>,
     menu_open: Cell<bool>,
@@ -86,6 +98,24 @@ impl Canvas {
         }
     }
 
+    /// Copies a part of the screen into this small bitmap, with the average colour in every pixel.
+    fn shrink_screen(&self, from: Area) -> bool {
+        // SAFETY: the screen's device context is given back; our own bitmap is only written by GDI.
+        unsafe {
+            let screen = GetDC(null_mut());
+            if screen.is_null() {
+                return false;
+            }
+            SetStretchBltMode(self.dc, HALFTONE);
+            SetBrushOrgEx(self.dc, 0, 0, null_mut());
+            let (w, h) = (self.width, self.height);
+            let done = StretchBlt(self.dc, 0, 0, w, h, screen, from.x, from.y, from.width, from.height, SRCCOPY);
+            ReleaseDC(null_mut(), screen);
+            GdiFlush();
+            done != 0
+        }
+    }
+
     fn pixels(&mut self) -> &mut [Bgra] {
         // SAFETY: the bitmap has exactly this many 32-bit pixels and lives as long as `self`.
         unsafe { std::slice::from_raw_parts_mut(self.pixels, (self.width * self.height) as usize) }
@@ -99,6 +129,81 @@ impl Drop for Canvas {
             SelectObject(self.dc, self.before);
             DeleteObject(self.bitmap);
             DeleteDC(self.dc);
+        }
+    }
+}
+
+/// What the thread that looks behind the island should do.
+#[derive(Clone, Copy, Default)]
+struct Ask {
+    glass: bool,
+    visible: bool,
+    /// The part of the screen, and how many cells it is divided into
+    at: Area,
+    columns: i32,
+    rows: i32,
+    /// The island is large, so changes behind it are easier to see.
+    large: bool,
+    /// Look right now, not only when the pause is over.
+    now: bool,
+    /// Hand over a picture even if nothing changed.
+    fresh: bool,
+}
+
+#[derive(Default)]
+struct Watch {
+    ask: Mutex<Ask>,
+    changed: Condvar,
+    found: Mutex<Option<Behind>>,
+}
+
+fn open_lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Watch {
+    fn tell(&self, change: impl FnOnce(&mut Ask)) {
+        change(&mut open_lock(&self.ask));
+        self.changed.notify_one();
+    }
+
+    /// Looks at the screen again and again: often while something moves behind the island, rarely while nothing does.
+    fn run(&self, island: HWND) {
+        let (mut before, mut place) = (Vec::new(), Area::default());
+        let mut canvas: Option<Canvas> = None;
+        let mut pause = Duration::ZERO;
+        loop {
+            let ask = {
+                let waiting = open_lock(&self.ask);
+                let (waiting, _) =
+                    self.changed.wait_timeout_while(waiting, pause, |a| !a.now).unwrap_or_else(PoisonError::into_inner);
+                let mut ask = self
+                    .changed
+                    .wait_while(waiting, |a| !a.glass || !a.visible || a.columns < 1 || a.rows < 1)
+                    .unwrap_or_else(PoisonError::into_inner);
+                let copy = *ask;
+                (ask.now, ask.fresh) = (false, false);
+                copy
+            };
+            if !canvas.as_ref().is_some_and(|c| (c.width, c.height) == (ask.columns, ask.rows)) {
+                canvas = Canvas::new(ask.columns, ask.rows);
+            }
+            let Some(c) = canvas.as_mut().filter(|c| c.shrink_screen(ask.at)) else {
+                pause = Duration::from_secs(1); // the screen is locked, for example
+                continue;
+            };
+            let quick = Duration::from_millis(if ask.large { 66 } else { 125 });
+            if !ask.fresh && place == ask.at && c.pixels().iter().map(|p| p.0 & 0xFF_FFFF).eq(before.iter().copied()) {
+                pause = (pause.max(quick) * 3 / 2).min(Duration::from_millis(800));
+                continue;
+            }
+            before.clear();
+            before.extend(c.pixels().iter().map(|p| p.0 & 0xFF_FFFF));
+            (place, pause) = (ask.at, quick);
+            let behind = Behind::new(ask.at, ask.columns as usize, ask.rows as usize, c.pixels());
+            *open_lock(&self.found) = behind;
+            // SAFETY: only leaves a message, also if the window is gone.
+            unsafe { PostMessageW(island, BEHIND, 0, 0) };
         }
     }
 }
@@ -148,6 +253,10 @@ impl Native {
             hwnd,
             window,
             canvas: RefCell::default(),
+            filled: RefCell::default(),
+            place: Cell::default(),
+            watch: Arc::default(),
+            behind: RefCell::default(),
             tracking: Cell::new(false),
             menu: RefCell::default(),
             menu_open: Cell::new(false),
@@ -287,6 +396,7 @@ impl Native {
     pub fn set_touchable(&self, _: Area) {}
 
     pub fn set_visible(&self, on: bool) {
+        self.watch.tell(|a| (a.visible, a.now) = (on, on));
         // SAFETY: our own window.
         unsafe { ShowWindow(self.hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
     }
@@ -301,6 +411,28 @@ impl Native {
         let Some(canvas) = slot.as_mut() else { return };
         renderer.render(canvas.pixels(), area.width as usize);
         renderer.set_repaint_buffer_type(RepaintBufferType::ReusedBuffer);
+        self.place.set(area);
+        self.show(canvas);
+    }
+
+    /// Fills the clear glass with the blurred screen behind it and puts the window on the screen.
+    fn show(&self, painted: &mut Canvas) {
+        let area = self.place.get();
+        // SAFETY: waits until GDI is done with our bitmaps.
+        unsafe { GdiFlush() };
+        let (behind, mut filled) = (self.behind.borrow(), self.filled.borrow_mut());
+        let mut source = painted.dc;
+        if let (Some(behind), Some(glass)) = (behind.as_ref(), glass::last().filter(|g| g.live)) {
+            if !filled.as_ref().is_some_and(|c| (c.width, c.height) == (painted.width, painted.height)) {
+                *filled = Canvas::new(painted.width, painted.height);
+            }
+            if let Some(to) = filled.as_mut() {
+                behind.compose(painted.pixels(), to.pixels(), area, glass.shape, glass.dark);
+                source = to.dc;
+            }
+        } else {
+            *filled = None;
+        }
         let (at, size, from) =
             (POINT { x: area.x, y: area.y }, SIZE { cx: area.width, cy: area.height }, POINT { x: 0, y: 0 });
         let blend = BLENDFUNCTION {
@@ -312,7 +444,69 @@ impl Native {
         // SAFETY: our own window and bitmap; the structures live through the call.
         unsafe {
             GdiFlush();
-            UpdateLayeredWindow(self.hwnd, null_mut(), &at, &size, canvas.dc, &from, 0, &blend, ULW_ALPHA);
+            UpdateLayeredWindow(self.hwnd, null_mut(), &at, &size, source, &from, 0, &blend, ULW_ALPHA);
+        }
+    }
+
+    // ---- Glass
+
+    /// Says which part of the screen can show through the island: a fixed one, large enough for every view.
+    pub fn look_behind(&self, stage: Stage, free: Area, scale: f32) {
+        let large = stage.height > 150.0;
+        let most = Stage { width: 560.0, height: 640.0, ..stage }.place(free, scale);
+        // SAFETY: asks for the size of the main screen.
+        let (width, height) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+        let (x, y) = (most.x.max(0), most.y.max(0));
+        let at =
+            Area { x, y, width: (most.x + most.width).min(width) - x, height: (most.y + most.height).min(height) - y };
+        let count = |size: i32| ((size as f32 / (CELL * scale)).round() as i32).clamp(0, 200);
+        self.watch.tell(|a| {
+            a.now |= a.at != at || (large && !a.large);
+            (a.at, a.columns, a.rows, a.large) = (at, count(at.width), count(at.height), large);
+        });
+    }
+
+    pub fn set_glass(&self, on: bool) {
+        // Without this the island would see itself. Windows can do it since version 2004.
+        // SAFETY: our own window.
+        let hidden =
+            unsafe { SetWindowDisplayAffinity(self.hwnd, if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE }) != 0 };
+        let on = on && hidden;
+        if !on {
+            self.behind.replace(None);
+        } else if Arc::strong_count(&self.watch) == 1 {
+            let (watch, hwnd) = (self.watch.clone(), self.hwnd as usize);
+            std::thread::spawn(move || watch.run(hwnd as HWND));
+        }
+        self.watch.tell(|a| (a.glass, a.now, a.fresh) = (on, on, on));
+    }
+
+    pub fn sees_behind(&self) -> bool {
+        self.behind.borrow().is_some()
+    }
+
+    /// Takes over what the thread found.
+    fn found_behind(&self, desktop: &Desktop) {
+        let Some(behind) = open_lock(&self.watch.found).take() else { return };
+        if !open_lock(&self.watch.ask).glass {
+            return; // turned off meanwhile
+        }
+        if self.behind.replace(Some(behind)).is_none() {
+            desktop.signal(Signal::Theme); // the glass can be clear from now on
+        } else if let Ok(mut painted) = self.canvas.try_borrow_mut()
+            && let Some(painted) = painted.as_mut()
+        {
+            self.show(painted);
+        }
+    }
+
+    fn save_picture(&self) {
+        let Some(folder) = std::env::var_os("ISLAND_PROFILE").filter(|p| !p.is_empty()) else { return };
+        let (mut filled, mut painted) = (self.filled.borrow_mut(), self.canvas.borrow_mut());
+        if let Some(c) = filled.as_mut().or(painted.as_mut()) {
+            let (width, height) = (c.width as u32, c.height as u32);
+            let rgba = c.pixels().iter().flat_map(|p| p.straight()).collect();
+            let _ = Picture { width, height, rgba }.save(&std::path::Path::new(&folder).join("window.png"));
         }
     }
 
@@ -418,6 +612,8 @@ impl Native {
                 return Some(1);
             }
             AGAIN => desktop.signal(Signal::OpenedAgain),
+            BEHIND => self.found_behind(desktop),
+            PICTURE => self.save_picture(),
             TRAY if l as u32 == WM_LBUTTONUP => desktop.signal(Signal::HideOrShow),
             TRAY if l as u32 == WM_RBUTTONUP => self.open_menu(),
             TRAY => {}
@@ -459,6 +655,7 @@ unsafe extern "system" fn other_window(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32
     let island = ISLAND.try_with(|i| i.try_borrow().ok().and_then(|i| i.clone())).ok().flatten();
     if let Some(d) = island {
         d.raise();
+        d.native().watch.tell(|a| a.now = true);
     }
 }
 

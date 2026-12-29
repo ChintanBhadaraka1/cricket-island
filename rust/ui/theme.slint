@@ -5,6 +5,8 @@ export global Theme {
     // The system asks for less movement
     in property <bool> calm;
     in property <color> accent: #4c8dff;
+    // There is a blurred picture of what is behind the island, so the glass can be clear
+    in property <bool> see-through;
 
     out property <color> ink: dark ? #ffffff : #111114;
     out property <color> soft: dark ? rgba(255, 255, 255, 0.74) : rgba(17, 17, 20, 0.76);
