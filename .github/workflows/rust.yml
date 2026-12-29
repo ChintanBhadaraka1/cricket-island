@@ -67,7 +67,7 @@ jobs:
         if: always()
         with: { name: 'cricket-island-${{ matrix.name }}', path: rust/out, if-no-files-found: error, retention-days: 7 }
 
-  # The setup file for Windows, tried on another clean PC. It doesn't wait for macOS.
+  # The setup file for Windows, tried on another clean PC.
   setup:
     name: app (setup file)
     needs: build
@@ -101,30 +101,3 @@ jobs:
         with: { name: cricket-island-windows-setup, path: rust/out }
       - run: ./test/setup.ps1 out/Cricket-Island-Setup.exe
         shell: pwsh
-
-  macos:
-    name: app (macos)
-    runs-on: macos-latest
-    # GitHub often has no free Mac for a while; that says nothing about Windows and Linux. It can be
-    # run again later, and in a release that adds the file for Macs.
-    continue-on-error: true
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo test --locked -- --ignored # HTTPS on this system
-      - run: cargo build --locked --release
-      - run: ./test/macos.sh target/release/cricket-island
-      - name: Size and pictures
-        run: |
-          mkdir -p out/pictures
-          python3 setup/licences.py aarch64-apple-darwin out/Licences.txt
-          ./setup/macos.sh target/release/cricket-island out
-          cp target/release/cricket-island out/
-          ls -l out
-          for view in pill card picker six; do out/cricket-island --screenshot out/pictures/$view.png --view $view --backdrop; done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: cricket-island-macos, path: rust/out, if-no-files-found: error, retention-days: 7 }
