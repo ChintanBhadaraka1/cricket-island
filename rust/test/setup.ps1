@@ -8,7 +8,15 @@ $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketIslan
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $links = "$([Environment]::GetFolderPath('Desktop'))\Cricket Island.lnk", "$([Environment]::GetFolderPath('Programs'))\Cricket Island.lnk"
 Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, IntPtr t); }'
-function Check($what, $ok) { if (-not $ok) { throw "FAILED: $what" }; "ok: $what" }
+function Check($what, $ok) {
+  if ($ok) { return "ok: $what" }
+  # The notice shows on the page of the run, with what helps to find the reason
+  $files = (Get-ChildItem (Split-Path $app) -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', '
+  $keys = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Cricket*' } | ForEach-Object { "$($_.PSChildName)=$($_.DisplayName)" }) -join ', '
+  $start = (Get-ItemProperty $run -ErrorAction SilentlyContinue).'local.cricket.island'
+  Write-Host "::error::FAILED: $what | files: $files | listed: $keys | start: $start | icons: $(($links | Where-Object { Test-Path $_ }).Count)"
+  throw "FAILED: $what"
+}
 function Wait-Until($test) { for ($i = 0; $i -lt 60; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }; $false }
 function Install { (Start-Process $Setup -ArgumentList '/S' -PassThru -Wait).ExitCode }
 function Opens { Start-Process $app -ArgumentList '--demo'; Wait-Until { [W]::FindWindow('CricketIslandWindow', [IntPtr]::Zero) -ne 0 } }
