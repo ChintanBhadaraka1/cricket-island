@@ -18,6 +18,7 @@ import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -42,6 +43,8 @@ public final class IslandService extends Service implements Core.Phone {
     private WindowManager.LayoutParams place;
     private IslandView view;
     private Thread island;
+    /** The score alone, for the capsule around the camera; empty while no match is followed. */
+    private String score = "";
     private String text = "", pause = "", hide = "";
 
     private final BroadcastReceiver power = new BroadcastReceiver() {
@@ -172,7 +175,9 @@ public final class IslandService extends Service implements Core.Phone {
     @Override
     public void notice(String text, String pause, String hide) {
         main.post(() -> {
-            this.text = text;
+            int line = text.indexOf('\n');
+            this.text = line < 0 ? text : text.substring(0, line);
+            score = line < 0 ? "" : text.substring(line + 1);
             this.pause = pause;
             this.hide = hide;
             if (island.isAlive()) getSystemService(NotificationManager.class).notify(NOTICE, notification());
@@ -198,6 +203,10 @@ public final class IslandService extends Service implements Core.Phone {
     // ---- The notification
 
     private void channel() {
+        if (Build.VERSION.SDK_INT >= 36) {
+            Log.i(TAG, "Live Updates allowed: "
+                    + getSystemService(NotificationManager.class).canPostPromotedNotifications());
+        }
         NotificationChannel c = new NotificationChannel(CHANNEL, getString(R.string.channel),
                 NotificationManager.IMPORTANCE_LOW);
         c.setShowBadge(false);
@@ -217,6 +226,12 @@ public final class IslandService extends Service implements Core.Phone {
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
         if (Build.VERSION.SDK_INT >= 31) {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+        // Android 16 shows a followed match as a "Live Update": a small capsule at the camera, on phones that have it.
+        if (Build.VERSION.SDK_INT >= 36 && !score.isEmpty()) {
+            Bundle ask = new Bundle();
+            ask.putBoolean("android.requestPromotedOngoing", true);
+            b.addExtras(ask).setShortCriticalText(score);
         }
         if (!pause.isEmpty()) b.addAction(new Notification.Action.Builder(null, pause, tell("pause")).build());
         if (!hide.isEmpty()) b.addAction(new Notification.Action.Builder(null, hide, tell("hide")).build());

@@ -2,6 +2,7 @@
 # Tries the APK on a running emulator. Usage: test/emulator.sh <file.apk> <folder for pictures>
 set -uo pipefail
 apk=$1; out=$2; app=local.cricket.island; mkdir -p "$out"
+adb() { timeout 60 "$(type -P adb)" "$@"; }
 say() { echo "::notice::$*"; }
 fail() {
   echo "::error::FAILED: $* | $(adb logcat -d -s CricketIsland:V AndroidRuntime:E DEBUG:F libc:F | tail -25 | cut -c1-220 | tr '\n' '~')"
@@ -25,6 +26,10 @@ check "the pill floats on the screen" until_ok tall $((d * 30 / 160)) $((d * 60 
 sleep 2; picture pill; echo "window: $(frame)"
 check "it runs as a foreground service" sh -c "adb shell dumpsys activity services $app | grep -q 'isForeground=true'"
 check "the notification shows the score" until_ok sh -c "adb shell dumpsys notification --noredact | grep -E 'android.title=.*[0-9]+/[0-9]+' >/dev/null"
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 36 ]; then
+  say "Notification: $(adb shell dumpsys notification --noredact | grep -A3 "NotificationRecord.*$app" | grep -oE 'flags=[A-Z_|]+' | head -1); $(adb logcat -d -s CricketIsland:I | grep 'Live Updates' | tail -1 | cut -c1-160)"
+  check "the score is a Live Update" sh -c "adb shell dumpsys notification --noredact | grep -q PROMOTED_ONGOING"
+fi
 adb shell input tap $(mid)
 check "a tap opens the scorecard" until_ok tall $((d * 250 / 160)) $((d * 460 / 160))
 sleep 1; picture card

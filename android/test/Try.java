@@ -76,13 +76,14 @@ final class Try implements Core.Phone {
         Thread island = new Thread(() -> { ended[0] = Core.run(folder.toString(), true); ended[1] = true; }, "island");
         island.start();
 
-        check("the pill shows up", until(() -> shown && last != null && pill() && text.matches(".*\\d+/\\d+.*"), 15000));
+        check("the pill shows up", until(() -> shown && last != null && pill() && text.matches("(?s).*\\d+/\\d+.*\n\\d+/\\d+"), 15000));
         Thread.sleep(900);
         picture("pill");
         check("it is in the middle at the top: " + place[0] + ", " + place[1], Math.abs(place[0] * 2 + place[2] - 1080) <= 1 && place[1] == 0);
         check("it fits on the screen", place[2] <= 1080);
         Core.signal(Core.PAUSE);
         check("pause from the notification", until(() -> pause.equals("Resume"), 3000));
+        check("no live score while paused", until(() -> !text.contains("\n"), 3000));
         Thread.sleep(1500);
         int before = frames.get();
         Thread.sleep(2000);

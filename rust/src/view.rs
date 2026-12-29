@@ -332,7 +332,8 @@ impl View {
         self.arrange();
     }
 
-    /// The pill in words, for the phone's notification.
+    /// The pill in words, for the phone's notification. A second line holds only the score, for the capsule around the
+    /// camera; it is missing while there is nothing to follow.
     #[cfg(phone)]
     pub fn summary(&self) -> String {
         if self.picking {
@@ -340,7 +341,8 @@ impl View {
         }
         let p = self.ui.get_pill();
         let parts = [p.text, p.score, p.overs, p.chase];
-        parts.iter().map(SharedString::as_str).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ")
+        let all = parts.iter().map(SharedString::as_str).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ");
+        if self.paused || parts[1].is_empty() { all } else { format!("{all}\n{}", parts[1]) }
     }
 
     /// Keeps "4s ago" going.
