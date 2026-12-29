@@ -10,13 +10,13 @@ import java.nio.ByteBuffer;
 
 /** Shows the frames that Rust painted, and passes touches on. */
 final class IslandView extends View {
+    private final int slop;
+    private float startX, startY;
+    private boolean held;
     private final Runnable longPress = () -> {
         held = true;
         Core.touch(Core.LONG, startX, startY);
     };
-    private final int slop;
-    private float startX, startY;
-    private boolean held;
 
     /** Two pictures in turn: one is shown while the other one is filled. Guarded by `this`. */
     private Bitmap shown, spare;
