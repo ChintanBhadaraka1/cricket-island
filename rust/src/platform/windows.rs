@@ -506,7 +506,12 @@ impl Native {
         if let Some(c) = filled.as_mut().or(painted.as_mut()) {
             let (width, height) = (c.width as u32, c.height as u32);
             let rgba = c.pixels().iter().flat_map(|p| p.straight()).collect();
-            let _ = Picture { width, height, rgba }.save(&std::path::Path::new(&folder).join("window.png"));
+            let folder = std::path::Path::new(&folder);
+            let saved = std::fs::create_dir_all(folder)
+                .and_then(|()| Picture { width, height, rgba }.save(&folder.join("window.png")));
+            if let Err(e) = saved {
+                eprintln!("Can't save the picture: {e}");
+            }
         }
     }
 
