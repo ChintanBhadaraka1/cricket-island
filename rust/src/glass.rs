@@ -53,6 +53,9 @@ const DARK_LIVE: Look =
 const LIGHT_LIVE: Look =
     Look { tint: [248.0, 248.0, 251.0, 0.74], sheen: 0.10, rim_bright: 1.0, rim_dim: 0.45, shadow: 0.26 };
 
+/// On a phone, the room for the shadow takes touches away from the app below, so there it is small.
+const SHADOW: f32 = if cfg!(phone) { 0.35 } else { 1.0 };
+
 /// The glass as it was painted last.
 #[derive(Clone, Copy)]
 pub struct Painted {
@@ -93,7 +96,7 @@ fn fill(out: &mut [Rgba8Pixel], width: usize, shape: Shape, look: &Look, px: f32
         radius: sound(shape.radius).max(0.0),
     };
     let rim = 1.2 * px;
-    let (blur, drop) = (13.0 * px, 5.0 * px);
+    let (blur, drop) = (13.0 * SHADOW * px, 5.0 * SHADOW * px);
     let cast = Shape { y: shape.y + drop, ..shape };
     // The rim's light runs from the top left to the bottom right, like linear-gradient(155deg) in CSS.
     let (dx, dy) = (0.422_6_f32, 0.906_3_f32);

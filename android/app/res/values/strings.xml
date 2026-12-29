@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Cricket Island</string>
+    <string name="explain">The island shows the live score on top of your other apps. Android asks you to allow that once: turn on “Display over other apps” for Cricket Island, then come back.</string>
+    <string name="allow">Allow</string>
+    <string name="blocked">Is the switch grey, or does Android say “Restricted setting”? Open the app’s details, tap the three dots at the top right, choose “Allow restricted settings”, then try again.</string>
+    <string name="details">App details</string>
+    <string name="channel">Live score</string>
+    <string name="notice">Tap the island for the scorecard, hold it for the menu</string>
+    <string name="quit">Quit</string>
+</resources>

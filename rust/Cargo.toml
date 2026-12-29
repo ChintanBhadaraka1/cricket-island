@@ -54,6 +54,9 @@ objc2-core-graphics = "0.3"
 objc2-foundation = "0.3"
 objc2-quartz-core = "0.3"
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(phone)"] }
+
 [build-dependencies]
 slint-build = { version = "=1.19.1", default-features = false, features = ["compat-1-18"] }
 winresource = "0.1"

@@ -2,7 +2,9 @@
 
 use crate::core::{Core, Host, Job, News};
 use crate::platform::{self, Desktop, Item, Signal, Stage, Vertical};
-use crate::score::api::{Api, SOURCES, Source};
+#[cfg(not(phone))]
+use crate::score::api::SOURCES;
+use crate::score::api::{Api, Source};
 use crate::settings::{self, LOOKS, Look, MODES, POSITIONS, Settings};
 use crate::view::{Later, SETTLE, View};
 use crate::{Island, Theme, net::Internet};
@@ -66,6 +68,8 @@ impl Host for Parts {
         if !self.view.ui.get_busy() {
             self.stuck.stop();
         }
+        #[cfg(phone)]
+        self.desktop.set_tip(&self.view.summary());
         self.keep_time();
     }
 
@@ -187,6 +191,12 @@ impl Parts {
         if let Err(e) = self.settings.save(&self.folder) {
             eprintln!("Can't save the settings: {e}");
         }
+        #[cfg(not(phone))]
+        self.show_calls();
+    }
+
+    #[cfg(not(phone))]
+    fn show_calls(&self) {
         let calls = |s: Source| format!("{}: {} calls today", s.label(), self.settings.usage[s as usize].count);
         self.desktop.set_tip(&format!("Cricket Island\n{}", SOURCES.map(calls).join("\n")));
     }
@@ -215,6 +225,7 @@ impl Parts {
     fn show_menu(&self, core: &Core) {
         let entry = |id, label: &str, keys| Item::Entry { id, label: label.into(), keys };
         let choice = |label: &str, options| Item::Choice { label: label.into(), options };
+        #[cfg(not(phone))]
         let login = if cfg!(windows) { "Start with Windows" } else { "Start when I log in" };
         let place = self.settings.position();
         let items = vec![
@@ -239,6 +250,7 @@ impl Parts {
             entry(menu::REFRESH, "Refresh now", ""),
             entry(menu::DEMO, "Play demo", ""),
             Item::Line,
+            #[cfg(not(phone))]
             Item::Tick { id: menu::LOGIN, label: login.into(), on: platform::starts_at_login() },
             entry(menu::ESPN, "Scores from ESPN", ""),
             entry(menu::SPORTSCORE, "Powered by SportScore", ""),
@@ -318,7 +330,7 @@ impl Parts {
 }
 
 /// Numbers of the menu's entries.
-mod menu {
+pub mod menu {
     pub const MATCH: u32 = 1;
     pub const PAUSE: u32 = 2;
     pub const HIDE: u32 = 3;
@@ -354,7 +366,9 @@ pub struct Options {
 
 pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     let folder = settings::folder();
+    #[cfg(not(phone))]
     let Some(only) = platform::single::claim(&folder) else { return Ok(()) };
+    #[cfg(not(phone))]
     let _only = only.listen(|| with_later(|core, p| p.signal(core, Signal::OpenedAgain)));
     let settings = Settings::load(&folder);
     // Version 1 or a moved program may have left another path there.
@@ -364,6 +378,8 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     let desktop = Desktop::install()?;
     desktop.listen(|what| with(move |core, p| p.signal(core, what)));
     let ui = Island::new()?;
+    #[cfg(phone)]
+    ui.set_room(8.0);
     if cfg!(windows) {
         ui.global::<Theme>().set_font("Segoe UI".into());
     }

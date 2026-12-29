@@ -332,6 +332,17 @@ impl View {
         self.arrange();
     }
 
+    /// The pill in words, for the phone's notification.
+    #[cfg(phone)]
+    pub fn summary(&self) -> String {
+        if self.picking {
+            return "Pick a match".into();
+        }
+        let p = self.ui.get_pill();
+        let parts = [p.text, p.score, p.overs, p.chase];
+        parts.iter().map(SharedString::as_str).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ")
+    }
+
     /// Keeps "4s ago" going.
     pub fn tick(&self, now: i64) {
         let text = if self.paused {
