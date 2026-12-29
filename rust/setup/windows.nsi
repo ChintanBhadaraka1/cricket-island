@@ -62,6 +62,14 @@ Section
   !insertmacro CloseIsland
   ; Version 1 is in the same folder. Its own uninstaller takes it away; "--updated" makes it keep "Start with Windows".
   ${If} ${FileExists} "$INSTDIR\resources\app.asar"
+    ; Its uninstaller gives up while the island runs. Ask it to quit, which saves its settings, and then make sure.
+    ReadEnvStr $1 USERNAME
+    nsExec::Exec 'taskkill /IM "${EXE}" /FI "USERNAME eq $1"'
+    Pop $0
+    Sleep 2000
+    nsExec::Exec 'taskkill /F /T /IM "${EXE}" /FI "USERNAME eq $1"'
+    Pop $0
+    Sleep 700
     ${If} ${FileExists} "$INSTDIR\Uninstall Cricket Island.exe"
       ExecWait '"$INSTDIR\Uninstall Cricket Island.exe" /S /currentuser --updated _?=$INSTDIR'
     ${EndIf}
