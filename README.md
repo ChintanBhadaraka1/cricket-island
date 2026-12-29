@@ -2,15 +2,17 @@
 
 # Cricket Island
 
-**The live cricket score, in a small glass island at the top of your Windows, Linux or Mac screen.**
+**The live cricket score, in a small glass island on top of your computer or phone.**
+
+**For Windows, Android, Linux and Mac.**
 
 [![Tests](https://github.com/ChintanBhadaraka1/cricket-island/actions/workflows/test.yml/badge.svg)](https://github.com/ChintanBhadaraka1/cricket-island/actions/workflows/test.yml)
 [![Latest version](https://img.shields.io/github/v/release/ChintanBhadaraka1/cricket-island?label=version)](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-### Download for [Windows](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe), [Linux](#linux) or [Mac](#mac)
+### Download for [Windows](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe), [Android](#android), [Linux](#linux) or [Mac](#mac)
 
-Free · about 4 MB · 64-bit Windows 10 or 11, 64-bit Linux, or a Mac with an Apple processor · [Website](https://chintanbhadaraka1.github.io/cricket-island/)
+Free · 2 to 6 MB · 64-bit Windows 10 or 11, Android 8 or newer, 64-bit Linux, or a Mac with an Apple processor · [Website](https://chintanbhadaraka1.github.io/cricket-island/)
 
 ![Cricket Island open over a stadium background, showing a T20 chase: score, runs needed, batters, bowler and runs per over](docs/images/hero.png)
 
@@ -32,9 +34,13 @@ The pictures show version 1 with made-up teams; version 2 looks almost the same.
 
 Written again in Rust, with the same look and far smaller. Measured by GitHub on a clean Windows PC: a 4 MB setup file instead of 106 MB, 8 MB on the disk and about 24 MB of RAM. It also runs on Macs.
 
-Version 2 was tried by automatic checks on Windows, Linux and macOS, and not yet by many people. If something is wrong, please [open an issue](https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose). You can always go back to [version 1.2.0](https://github.com/ChintanBhadaraka1/cricket-island/releases/tag/v1.2.0).
+**Version 2.1** adds the Android app. It has the same score, card and moments, and floats on top of your other apps.
+
+Version 2 was tried by automatic checks on every system, and not yet by many people. If something is wrong, please [open an issue](https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose). You can always go back to [version 1.2.0](https://github.com/ChintanBhadaraka1/cricket-island/releases/tag/v1.2.0).
 
 ## Install
+
+The [website](https://chintanbhadaraka1.github.io/cricket-island/#install) has a guide with pictures for every device, and what to do if something goes wrong.
 
 ### Windows
 
@@ -46,6 +52,18 @@ Setup adds a desktop and a Start menu icon. To start it with Windows, turn on **
 
 - **Update:** the app doesn't update itself. Download the newer setup file and open it. Your settings are kept, also from version 1, which it replaces.
 - **Remove:** Windows **Settings > Apps > Installed apps > Cricket Island**.
+
+### Android
+
+For Android 8 and newer. It isn't in the Play Store, so Android asks you a few questions.
+
+1. [Download the APK](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Android.apk) (about 2 MB) and open it. If Android asks, allow installing from this source. Very old phones need the [32-bit version](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Android-32bit.apk).
+2. Open Cricket Island and allow **Display over other apps**. If the switch is grey, open **Settings > Apps > Cricket Island**, tap the three dots and choose **Allow restricted settings**.
+3. Pick a match. Tap the island for the card, tap beside it to close it, and hold it for the menu.
+
+If the island disappears after a while, set the app's battery use to **Unrestricted**. On realme, Oppo, OnePlus, Vivo and Xiaomi, also allow **Auto launch**. On Android 16, phones that support Live Updates can show the score in the status bar too.
+
+To update, open the newer APK. To remove it, uninstall it like any app.
 
 ### Linux
 
@@ -64,7 +82,7 @@ Some things differ on Linux:
 
 ### Mac
 
-For Macs with an Apple processor (M1 or newer) and macOS 12 or newer. Nobody has tried it on a real Mac by hand yet.
+For Macs with an Apple processor (M1 or newer) and macOS 12 or newer.
 
 1. Get **Cricket-Island-macOS.zip** from the [newest release](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest) (it can arrive a little after the other files), open it and move **Cricket Island** to Applications.
 2. Open it. macOS blocks it the first time, because it isn't signed with Apple. Then choose **Open Anyway** in **System Settings > Privacy & Security**.

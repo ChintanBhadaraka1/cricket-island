@@ -1,6 +1,12 @@
 name: Android app
-# Builds the APKs and tries one on an emulator. They are kept as downloads for 7 days; nothing is released here.
+# Builds the APKs and tries one on emulators. They are kept as downloads for 7 days. The Release workflow calls this with
+# the signing key; every other run signs with a throw-away key.
 on:
+  workflow_call:
+    secrets:
+      ANDROID_KEY: { required: true }
+    inputs:
+      release: { type: boolean, required: true }
   push:
     branches: [android]
   pull_request:
@@ -8,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ inputs.release || false }}
   cancel-in-progress: true
 env:
   CARGO_TERM_COLOR: always
@@ -23,15 +29,37 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android && rustup default stable
       - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
       - run: '[ -d "$ANDROID_HOME/platforms/android-36" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"'
+      - name: Phone and computer have the same version
+        run: |
+          v() { sed -n 's/^version = "\(.*\)"/\1/p' "$1" | head -1; }
+          [ "$(v rust/Cargo.toml)" = "$(v android/rust/Cargo.toml)" ] || { echo "::error::rust/Cargo.toml and android/rust/Cargo.toml have different versions"; exit 1; }
       - run: cargo clippy --locked --manifest-path android/rust/Cargo.toml -- -D warnings
       - name: Try the library on this PC
         run: android/test/pc.sh out/pictures
       - name: Build
+        env:
+          RELEASE: ${{ inputs.release || false }}
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          CERTIFICATE: c4089a1ff941b6d8dc75760500945e797e731cc57038dcb095babbc006144bba
         run: |
           set -o pipefail
+          if [ "$RELEASE" = true ]; then
+            key=$(printf %s "$ANDROID_KEY" | tr -d '[:space:]')
+            export KEY_PASS=${key%%:*} KEYSTORE=$RUNNER_TEMP/island.p12 KEY_ALIAS=island
+            echo "::add-mask::$KEY_PASS"
+            trap 'rm -f "$KEYSTORE"' EXIT
+            printf %s "${key#*:}" | base64 -d > "$KEYSTORE" || { echo "::error::The secret ANDROID_KEY is not complete. Copy the whole text of the key file again"; exit 1; }
+          fi
           for abi in arm64 arm32 x86_64; do
             android/build.sh $abi out/Cricket-Island-Android-$abi.apk 2>&1 | tee build.log || { echo "::error::$abi: $(tail -30 build.log | cut -c1-300 | tr '\n' '~')"; exit 1; }
           done
+          if [ "$RELEASE" = true ]; then # an update only installs over the old version if the key stays the same
+            for apk in out/*.apk; do
+              "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "$apk" | grep -i "SHA-256 digest: $CERTIFICATE" >/dev/null || { echo "::error::$apk is signed with another key"; exit 1; }
+            done
+            mv out/Cricket-Island-Android-arm64.apk out/Cricket-Island-Android.apk
+            mv out/Cricket-Island-Android-arm32.apk out/Cricket-Island-Android-32bit.apk
+          fi
           echo "::notice::$(ls -l out/*.apk | awk '{printf "%s %.2f MB  ", $NF, $5 / 1048576}')"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -40,6 +68,7 @@ jobs:
   emulator:
     name: android (emulator)
     needs: build
+    if: ${{ !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -71,7 +100,7 @@ jobs:
         if: always()
         run: |
           sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
-          for name in pill card settings; do
+          for name in pill card settings failed; do
             [ -f pictures/$name.png ] || continue
             convert pictures/$name.png -gravity north -crop 100%x55%+0+0 +repage -resize 360x -quality 40 small.webp
             base64 -w4000 small.webp | head -3 | awk -v n="${{ matrix.api }}-$name" '{print "::notice title=picture " n " " NR "::" $0}'

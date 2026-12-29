@@ -22,4 +22,4 @@ Tap the island for the scorecard, tap beside it to close it, and hold it for the
 - The glass is almost solid. An app can't see what is behind its own floating window.
 - Some apps hide floating windows, for example for payments. It doesn't show on the lock screen; the notification does.
 - While the screen is off, the island does nothing at all. Then it fetches the score again.
-- Test builds have a key of their own, so remove the old one before you install the next.
+- Released versions are always signed with the same key. Test builds get a throw-away key, so remove one before you install another version.

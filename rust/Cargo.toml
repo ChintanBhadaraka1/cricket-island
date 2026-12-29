@@ -1,6 +1,6 @@
 [package]
 name = "cricket-island"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2024"
 rust-version = "1.95"
 description = "The live cricket score, in a small glass island at the top of your screen"

@@ -33,6 +33,8 @@ final class IslandView extends View {
     private volatile long touchedElsewhere = -BUSY;
     /** The pill needs no touches from elsewhere. Only a larger view has to know when to close. */
     volatile boolean large;
+    /** The last touch on the island itself. The card may still be on its way when the next touch comes. */
+    private long touchedHere = -BUSY;
     private final Semaphore turn = new Semaphore(0);
     private final Choreographer.FrameCallback screenIsReady = t -> turn.release();
 
@@ -92,10 +94,11 @@ final class IslandView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_OUTSIDE:
                 touchedElsewhere = SystemClock.uptimeMillis();
-                if (large) Core.touch(Core.OUTSIDE, 0, 0);
+                if (large || touchedElsewhere - touchedHere < BUSY) Core.touch(Core.OUTSIDE, 0, 0);
                 break;
             case MotionEvent.ACTION_DOWN:
                 held = false;
+                touchedHere = SystemClock.uptimeMillis();
                 startX = x;
                 startY = y;
                 postDelayed(longPress, ViewConfiguration.getLongPressTimeout());

@@ -1,7 +1,7 @@
 # The island for Android. It has no code of its own: the source is in ../../rust/src, starting at phone.rs.
 [package]
 name = "island"
-version = "0.1.2"
+version = "2.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"

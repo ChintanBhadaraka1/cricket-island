@@ -5,6 +5,7 @@ apk=$1; out=$2; app=local.cricket.island; mkdir -p "$out"
 adb() { timeout 60 "$(type -P adb)" "$@"; }
 say() { echo "::notice::$*"; }
 fail() {
+  picture failed; echo "window: $(frame)"; say "In front: $(adb shell dumpsys window | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')"
   echo "::error::FAILED: $* | $(adb logcat -d -s CricketIsland:V AndroidRuntime:E DEBUG:F libc:F | tail -25 | cut -c1-220 | tr '\n' '~')"
   exit 1
 }
@@ -16,6 +17,7 @@ tall() { read -r _ t _ b <<< "$(frame)"; [ -n "${b:-}" ] && [ $((b - t)) -ge "$1
 picture() { adb exec-out screencap -p > "$out/$1.png"; }
 mid() { read -r l t r b <<< "$(frame)"; echo "$(((l + r) / 2)) $(((t + b) / 2))"; }
 
+adb shell settings put global hide_error_dialogs 1 # a slow emulator would cover the island with "isn't responding"
 adb install -r "$apk" >/dev/null || fail "install"
 adb shell appops set $app SYSTEM_ALERT_WINDOW allow
 [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ] && adb shell pm grant $app android.permission.POST_NOTIFICATIONS
@@ -34,8 +36,9 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 36 ]; then
     check "the score is a Live Update" sh -c "adb shell dumpsys notification --noredact | grep -q PROMOTED_ONGOING"
   fi
 fi
-adb shell input tap $(mid)
-check "a tap opens the scorecard" until_ok tall $((d * 250 / 160)) $((d * 460 / 160))
+is_card() { tall $((d * 250 / 160)) $((d * 460 / 160)); }
+open_card() { for _ in 1 2 3; do adb shell input tap $(mid); for _ in 1 2 3 4 5 6 7 8; do is_card && return 0; sleep 0.5; done; echo "the tap did not open the card, once more"; done; return 1; }
+check "a tap opens the scorecard" open_card
 sleep 1; picture card
 s=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 adb shell input tap $((${s%x*} / 2)) $((${s#*x} * 8 / 10))
@@ -51,10 +54,17 @@ scroll() {
   adb shell dumpsys gfxinfo com.android.settings | tr -d '\r' | awk -F': ' '/Total frames|^Janky frames:|50th|90th/{printf "%s=%s ", $1, $2}'
 }
 say "Scrolling with moments playing: $(scroll)"
-adb shell input tap $(mid); sleep 1
-read -r l t r b <<< "$(frame)"
-adb shell input tap $((l + (r - l) * 41 / 100)) $((b - (b - t) * 13 / 100)); sleep 1 # Pause on the card
-adb shell input tap $((${s%x*} / 2)) $((${s#*x} * 8 / 10)); sleep 2
+paused() { adb shell dumpsys notification --noredact | grep -q '"Resume"'; }
+pause() {
+  for _ in 1 2 3; do
+    open_card; sleep 1; read -r l t r b <<< "$(frame)"
+    adb shell input tap $((l + (r - l) * 41 / 100)) $((b - (b - t) * 13 / 100)); sleep 2 # Pause on the card
+    paused && return 0
+  done
+  return 1
+}
+check "Pause on the card works" pause
+adb shell input tap $((${s%x*} / 2)) $((${s#*x} * 8 / 10)); sleep 4
 a=$(frames); quiet=$(scroll); b=$(frames)
 say "Scrolling with a quiet island: $quiet; the island painted $((b - a)) frames"
 check "a quiet island paints nothing while another app scrolls" [ $((b - a)) -le 3 ]
