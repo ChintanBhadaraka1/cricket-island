@@ -10,6 +10,7 @@ The same island as on a computer: `rust/src` with its interface in `rust/ui`, bu
 | `app/java/.../IslandView.java` | Shows the frames and passes touches on |
 | `app/java/.../StartActivity.java` | Asks for the permission and starts the island |
 | `build.sh` | Builds the APK with the Android SDK and NDK, without Gradle |
+| `small-data.py` | Leaves out dictionaries that scores don't need, which halves the app |
 | `test/pc.sh` | Tries the library on a PC, with a made-up phone |
 | `test/emulator.sh` | Tries the APK on an emulator |
 

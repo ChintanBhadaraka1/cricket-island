@@ -71,8 +71,10 @@ jobs:
         if: always()
         run: |
           sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
-          for f in pictures/*.png; do
-            convert "$f" -resize 400x -quality 55 small.jpg && echo "::notice title=picture ${{ matrix.api }} $(basename "$f")::$(base64 -w0 small.jpg)"
+          for name in pill card turned; do
+            [ -f pictures/$name.png ] || continue
+            convert pictures/$name.png -gravity north -crop 100%x55%+0+0 +repage -resize 360x -quality 40 small.webp
+            base64 -w4000 small.webp | head -3 | awk -v n="${{ matrix.api }}-$name" '{print "::notice title=picture " n " " NR "::" $0}'
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

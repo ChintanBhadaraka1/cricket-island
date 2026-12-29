@@ -21,8 +21,9 @@ IFS=. read -r a b c <<< "$version"
 
 var=$(echo "$triple" | tr 'a-z-' 'A-Z_')
 export "CARGO_TARGET_${var}_LINKER=$cc"
-# Phones with pages of 16 KB need this.
-export "CARGO_TARGET_${var}_RUSTFLAGS=-Clink-arg=-Wl,-z,max-page-size=16384"
+# Phones with pages of 16 KB need the page size. The rest keeps the library small.
+export "CARGO_TARGET_${var}_RUSTFLAGS=-Clink-arg=-Wl,-z,max-page-size=16384 -Clink-arg=-Wl,--icf=safe -Cforce-unwind-tables=no"
+ICU4X_DATA_DIR=$(./small-data.py); export ICU4X_DATA_DIR
 cargo build --locked --release --manifest-path rust/Cargo.toml --target "$triple"
 
 w=rust/target/apk-$abi; rm -rf "$w"; mkdir -p "$w/classes" "$w/gen" "$w/lib/$folder" "$(dirname "$out")"
