@@ -93,7 +93,7 @@ export component Island inherits Window {
     private property <length> r: view == View.pill ? 17px : view == View.event ? 32px : view == View.menu ? 22px : 28px;
     animate w, h { duration: Theme.calm ? 0ms : 460ms; easing: cubic-bezier(0.3, 1.25, 0.45, 1); }
     animate r { duration: Theme.calm ? 0ms : 300ms; easing: ease; }
-    out property <length> room: 22px;
+    in property <length> room: 22px;
     changed want-w => { root.resized(); }
     changed want-h => { root.resized(); }
 

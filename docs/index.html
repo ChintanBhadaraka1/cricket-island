@@ -3,146 +3,474 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cricket Island: live cricket score for Windows, Linux and Mac</title>
-<meta name="description" content="A free app for Windows, Linux and Mac that keeps the live cricket score at the top of your screen.">
+<title>Cricket Island: the live cricket score on top of your screen</title>
+<meta name="description" content="A free app of 2 to 6 MB for Windows, Android, Mac and Linux. Pick a match and the live cricket score stays on top while you do something else.">
 <meta property="og:title" content="Cricket Island">
-<meta property="og:description" content="The live cricket score, at the top of your Windows, Linux or Mac screen. Free.">
+<meta property="og:description" content="The live cricket score stays on top of your screen. Free for Windows, Android, Mac and Linux.">
 <meta property="og:image" content="https://chintanbhadaraka1.github.io/cricket-island/images/hero.png">
 <meta property="og:url" content="https://chintanbhadaraka1.github.io/cricket-island/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#101a44">
+<meta name="theme-color" content="#23663f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d8323c'/%3E%3Cpath d='M9 6Q19 16 9 26' stroke='%23fff' stroke-width='2.4' fill='none' stroke-dasharray='3.4 2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root { --night:#0d1536; --dusk:#1a1f4d; --line:rgba(255,255,255,.16); --ink:#fff; --soft:#c3c8e6; --lamp:#ffd45e; --on-lamp:#2b1d00; }
+@font-face { font-family:"Big Shoulders"; src:url(fonts/big-shoulders.woff2) format("woff2"); font-weight:100 900; font-display:swap; }
+@font-face { font-family:"Instrument Sans"; src:url(fonts/instrument-sans.woff2) format("woff2"); font-weight:400 700; font-display:swap; }
+:root { --turf:#23663f; --mown:#2b7549; --deep:#174a2d; --white:#f4f8f3; --ink:#10261a; --quiet:#476052; --pitch:#dcc48f; --ball:#d6303a; --rule:#cbd9cd; --glass:#1d1e22; }
 * { box-sizing:border-box; margin:0; }
-html { scroll-behavior:smooth; }
-body { font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--night); }
-img { display:block; max-width:100%; height:auto; }
+html { scroll-behavior:smooth; scroll-padding-top:76px; }
+body { font:17px/1.6 "Instrument Sans",system-ui,sans-serif; color:var(--ink); background:var(--white); overflow-x:hidden; }
+img,svg { display:block; max-width:100%; }
+img { height:auto; }
 a { color:inherit; text-underline-offset:3px; }
-a:focus-visible { outline:3px solid var(--lamp); outline-offset:3px; border-radius:8px; }
-.wrap { width:min(1080px, 100% - 40px); margin-inline:auto; }
-h1,h2,h3 { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; line-height:1.12; text-wrap:balance; }
-h1 { font-size:clamp(2.3rem, 6vw, 4rem); font-weight:700; letter-spacing:-.025em; }
-h2 { font-size:clamp(1.6rem, 3.4vw, 2.2rem); font-weight:650; letter-spacing:-.015em; }
-h3 { font-size:1.08rem; font-weight:650; }
-p { max-width:62ch; text-wrap:pretty; }
-.soft { color:var(--soft); }
+:focus-visible { outline:3px solid #ffd45e; outline-offset:3px; border-radius:6px; }
+.sheet :focus-visible { outline-color:var(--ball); }
+h1,h2 { font-family:"Big Shoulders",Impact,sans-serif; font-weight:850; line-height:.92; letter-spacing:-.005em; text-wrap:balance; }
+h1 { font-size:clamp(3.6rem,9.2vw,7.6rem); }
+h2 { font-size:clamp(2.7rem,6vw,4.6rem); }
+h3 { font-size:1.16rem; line-height:1.3; font-weight:680; }
+p { max-width:60ch; text-wrap:pretty; }
+.wrap { width:min(1160px,100% - 40px); margin-inline:auto; }
+.hush { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 
-header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; font-weight:600; }
-header nav { display:flex; gap:22px; font-weight:500; }
-header nav a { text-decoration:none; color:var(--soft); } header nav a:hover { color:var(--ink); }
+/* The island */
+#island { position:fixed; z-index:20; top:12px; left:50%; translate:-50% 0; width:var(--w,190px); height:var(--h,40px); padding:0; border:0; font:inherit; text-align:left; color:#fff; background:linear-gradient(#34353b,var(--glass) 46px); border-radius:var(--r,20px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 8px 26px rgba(0,20,8,.38); overflow:hidden; transition:width .46s cubic-bezier(.3,1.25,.45,1),height .46s cubic-bezier(.3,1.25,.45,1),border-radius .3s; }
+#island > * { position:absolute; inset:0; opacity:0; visibility:hidden; transition:opacity .14s,visibility 0s .14s; }
+#island[data-on=pill] .pill,#island[data-on=event] .event,#island[data-on=card] .card { opacity:1; visibility:visible; transition:opacity .22s .1s,visibility 0s .1s; }
+.pill { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; background:none; border:0; color:inherit; font:inherit; font-weight:640; cursor:pointer; white-space:nowrap; font-size:15px; }
+.pill svg { width:25px; height:25px; flex:none; }
+.pill b { font-size:17px; font-weight:680; font-variant-numeric:tabular-nums; }
+.pill small { font-size:13px; opacity:.76; font-weight:540; font-variant-numeric:tabular-nums; }
+.chip { min-width:25px; height:25px; border-radius:13px; display:grid; place-items:center; font-size:13px; font-weight:700; background:rgba(255,255,255,.17); }
+.chip.k4 { background:#6fe39a; color:#0b2b18; } .chip.k6 { background:#ffd45e; color:#2b1d00; } .chip.kW { background:#ff8d8a; color:#3a0506; }
+.event { display:grid; grid-template-columns:130px 1fr; align-items:center; }
+.event svg { width:130px; height:92px; }
+.event strong { display:block; font-size:25px; line-height:1.1; font-weight:720; }
+.event span { font-size:14px; opacity:.8; white-space:nowrap; }
+.card { padding:16px 20px; }
+.card p { font-size:14px; opacity:.76; margin-bottom:6px; }
+.card a { display:flex; justify-content:space-between; gap:12px; padding:9px 0; text-decoration:none; font-weight:620; border-top:1px solid rgba(255,255,255,.14); }
+.card a:hover { color:#ffd45e; }
+.card a span { font-weight:480; opacity:.74; }
 
-.intro { padding:clamp(28px,6vw,64px) 0 40px; display:grid; gap:18px; justify-items:start; }
-.intro p { font-size:1.16rem; }
-.get { display:flex; flex-wrap:wrap; align-items:center; gap:14px 20px; margin-top:8px; }
-.button { display:inline-block; background:var(--lamp); color:var(--on-lamp); font-weight:700; font-size:1.06rem; text-decoration:none; padding:14px 26px; border-radius:999px; }
-.button:hover { background:#ffe08a; }
-.screen { border-radius:20px; overflow:hidden; border:1px solid var(--line); }
-.screen img { width:100%; }
+/* The ground */
+.ground { position:relative; color:#fff; background:repeating-linear-gradient(90deg,var(--turf) 0 7vw,var(--mown) 7vw 14vw); isolation:isolate; }
+.ground::after { content:""; position:absolute; z-index:-1; inset:auto 0 0; height:clamp(50px,9vw,130px); background:var(--white); clip-path:ellipse(62% 100% at 50% 100%); }
+header { display:flex; justify-content:space-between; padding:18px 0; font-weight:620; }
+header a { text-decoration:none; }
+.first { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:24px 40px; align-items:center; padding:26px 0 clamp(90px,13vw,190px); }
+.first .say { display:grid; gap:22px; justify-items:start; }
+.first .say p { font-size:1.2rem; line-height:1.5; max-width:34ch; }
+.get { display:inline-flex; flex-direction:column; background:#fff; color:var(--ink); text-decoration:none; border-radius:10px; padding:13px 24px 14px; font-weight:700; font-size:1.16rem; line-height:1.3; box-shadow:0 5px 0 var(--deep); }
+.get:active { translate:0 3px; box-shadow:0 2px 0 var(--deep); }
+.get small { font-weight:480; font-size:.88rem; color:var(--quiet); }
+.others { font-size:1rem; }
+.others a { font-weight:620; white-space:nowrap; }
+#field { width:100%; margin-right:-6vw; cursor:crosshair; touch-action:manipulation; -webkit-tap-highlight-color:transparent; overflow:visible; }
+.play { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 16px; margin-top:4px; font-weight:560; }
+.play button,.solid { font:inherit; font-weight:650; color:#fff; background:var(--deep); border:0; border-radius:8px; padding:9px 16px; cursor:pointer; }
+.play button:hover { background:#0f3a22; }
+.shot { fill:none; stroke-linecap:round; stroke-width:7; }
 
-section { padding:clamp(52px,8vw,88px) 0 0; }
-.three { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:28px; }
-.three figure { display:grid; gap:12px; align-content:start; }
-.three img { border-radius:16px; border:1px solid var(--line); }
-figcaption { color:var(--soft); font-size:.97rem; } figcaption b { display:block; color:var(--ink); font-size:1.06rem; }
+/* What it shows */
+.sheet { padding:clamp(56px,8vw,104px) 0 0; }
+.sheet > h2 + p { margin-top:16px; font-size:1.12rem; color:var(--quiet); }
+.show { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(24px,6vw,84px); align-items:center; margin-top:40px; }
+.show + .show { margin-top:clamp(28px,5vw,64px); }
+.show p { color:var(--quiet); margin-top:8px; }
+.show div > * + h3 { margin-top:28px; }
+.show img { width:min(100%,430px); margin-inline:auto; }
+.show .stack { display:grid; gap:0; justify-items:center; }
+.show .stack img { width:min(100%,360px); margin-block:-8px; }
 
-.steps { list-style:none; padding:0; counter-reset:s; margin-top:24px; border-top:1px solid var(--line); }
-.steps li { counter-increment:s; display:grid; grid-template-columns:44px 1fr; gap:4px 12px; padding:20px 0; border-bottom:1px solid var(--line); }
-.steps li::before { content:counter(s); font-size:1.5rem; font-weight:700; color:var(--lamp); line-height:1.2; grid-row:span 2; }
-.steps p { color:var(--soft); }
+/* Guides */
+#install { scroll-margin-top:20px; }
+.pick { display:grid; grid-template-columns:repeat(4,1fr); margin-top:36px; border-bottom:3px solid var(--ink); }
+.pick button { font:inherit; text-align:left; background:none; border:0; color:var(--quiet); padding:14px 16px 12px; cursor:pointer; border-radius:10px 10px 0 0; }
+.pick b { display:block; font-family:"Big Shoulders",Impact,sans-serif; font-size:clamp(1.5rem,3.2vw,2.2rem); font-weight:800; line-height:1.05; }
+.pick span { font-size:.9rem; }
+.pick button:hover { background:#e6eee6; }
+.pick [aria-selected=true] { background:var(--ink); color:#fff; }
+.guide { padding-top:34px; }
+.guide > .top { display:flex; flex-wrap:wrap; align-items:center; gap:16px 28px; }
+.guide > .top p { color:var(--quiet); }
+.guide .get { background:var(--ball); color:#fff; box-shadow:0 5px 0 #951b24; }
+.guide .get:active { box-shadow:0 2px 0 #951b24; }
+.guide .get small { color:#ffe3e3; }
+.steps { list-style:none; padding:0; counter-reset:s; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:34px 30px; margin-top:38px; }
+.steps li { counter-increment:s; display:grid; grid-template-rows:auto auto 1fr; gap:8px; }
+.steps h3::before { content:counter(s) ". "; }
+.steps p { color:var(--quiet); font-size:1rem; }
+.pic { height:216px; background:repeating-linear-gradient(90deg,var(--turf) 0 34px,var(--mown) 34px 68px); border-radius:12px; display:grid; place-items:center; padding:14px; margin-bottom:6px; overflow:hidden; }
+.win { width:min(100%,290px); background:#fff; color:#1b1b1b; border-radius:8px; box-shadow:0 8px 22px rgba(0,25,10,.35); font-size:13px; line-height:1.4; padding:13px 15px; }
+.win h4 { font-size:14.5px; font-weight:680; margin-bottom:5px; }
+.win p { font-size:12.5px; color:#555; line-height:1.4; }
+.win .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; }
+.win .row + .row { border-top:1px solid #e6e6e6; }
+.win .btns { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+.win .b { border:1px solid #c9c9c9; border-radius:5px; padding:4px 11px; font-weight:560; }
+.win.blue { background:#1f5fa8; color:#fff; } .win.blue p { color:#dce9f8; } .win.blue .b { border-color:#fff; }
+.win code { font-size:12px; }
+.here { position:relative; box-shadow:0 0 0 3px var(--ball); border-radius:5px; }
+.here::after { content:""; position:absolute; right:-9px; bottom:-9px; width:15px; height:15px; border-radius:50%; background:var(--ball); box-shadow:0 0 0 2px #fff; }
+.row.here { margin-inline:-7px; padding-inline:7px; }
+.sw { width:34px; height:19px; border-radius:10px; background:#2b7549; position:relative; flex:none; } .sw::before { content:""; position:absolute; right:2px; top:2px; width:15px; height:15px; border-radius:50%; background:#fff; }
+.phone { width:176px; height:222px; margin-bottom:-36px; border:5px solid #111; border-bottom:0; border-radius:24px 24px 0 0; background:linear-gradient(#cfe0ef,#eef4f8); position:relative; }
+.phone::before { content:""; position:absolute; top:7px; left:50%; width:9px; height:9px; margin-left:-5px; border-radius:50%; background:#111; }
+.phone img { position:absolute; top:18px; left:50%; translate:-50% 0; width:150px; max-width:none; }
+.desk { width:270px; height:158px; border-radius:8px; border:5px solid #161616; background:linear-gradient(150deg,#8fb3d9,#d9e6f2); position:relative; } .desk img { position:absolute; top:-6px; left:50%; translate:-50% 0; width:170px; }
 
-.facts { display:grid; grid-template-columns:repeat(2,1fr); gap:28px 48px; margin-top:26px; }
-.facts p { color:var(--soft); margin-top:6px; }
-.join { margin-top:clamp(52px,8vw,88px); padding:clamp(26px,5vw,44px); border-radius:20px; background:var(--dusk); display:grid; gap:14px; }
-footer { padding:44px 0 56px; color:var(--soft); font-size:.92rem; display:grid; gap:8px; }
-@media (max-width:760px) { .three,.facts { grid-template-columns:1fr; } .three figure { max-width:420px; } header nav { gap:16px; } }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+.help { margin-top:52px; display:grid; grid-template-columns:minmax(0,4fr) minmax(0,8fr); gap:20px 48px; }
+.help > div > p { color:var(--quiet); margin-top:6px; }
+details { border-top:1px solid var(--rule); } details:last-child { border-bottom:1px solid var(--rule); }
+summary { cursor:pointer; padding:14px 34px 14px 0; font-weight:620; list-style:none; position:relative; }
+summary::-webkit-details-marker { display:none; }
+summary::after { content:""; position:absolute; right:6px; top:22px; width:9px; height:9px; border:solid var(--ball); border-width:0 2.5px 2.5px 0; rotate:45deg; transition:rotate .2s; }
+details[open] summary::after { rotate:225deg; }
+details > :not(summary) { padding-bottom:16px; color:var(--quiet); } details ol { padding-left:20px; } details p + p,details p + ol { margin-top:-8px; }
+code { font:.92em ui-monospace,Consolas,monospace; background:#e4ece4; padding:2px 6px; border-radius:4px; overflow-wrap:anywhere; }
+
+.know { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 60px; margin-top:34px; }
+.know p { color:var(--quiet); margin-top:6px; }
+.end { margin-top:clamp(64px,9vw,120px); color:#fff; background:repeating-linear-gradient(90deg,var(--turf) 0 7vw,var(--mown) 7vw 14vw); padding:clamp(70px,11vw,150px) 0 50px; clip-path:ellipse(130% 100% at 50% 100%); }
+.end p { margin-top:14px; } .end .links { display:flex; flex-wrap:wrap; gap:10px 26px; font-weight:620; font-size:1.1rem; }
+.end small { display:block; margin-top:14px; font-size:.92rem; max-width:80ch; } .end .legal { margin-top:56px; }
+@media (max-width:860px) {
+  header { padding-top:66px; } .first { grid-template-columns:1fr; padding-top:8px; } #field { width:calc(100% + 20px); margin:0 -10px; }
+  .show,.help,.know { grid-template-columns:1fr; } .show .art { order:-1; }
+  .steps { grid-template-columns:1fr; } .pick { grid-template-columns:repeat(2,1fr); } .pick button { padding:10px 14px; }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } * { transition:none !important; animation:none !important; } }
 </style>
+<noscript><style>#island,#field,.play,.pick{display:none}</style></noscript>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <span>Cricket Island</span>
-    <nav aria-label="Main"><a href="#install">Install</a><a href="https://github.com/ChintanBhadaraka1/cricket-island">GitHub</a></nav>
-  </header>
 
-  <main>
-    <div class="intro">
-      <h1>The live score, at the top of your screen.</h1>
-      <p class="soft">Cricket Island is a small app for Windows, Linux and Mac. Pick a match and the score stays on top while you work, with every four, six and wicket as it comes in.</p>
-      <div class="get">
-        <a class="button" href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe">Download for Windows</a>
-        <span class="soft">Free, about 4 MB. 64-bit Windows 10 or 11, or get it for <a href="#linux">Linux</a> or <a href="#mac">Mac</a>.</span>
-      </div>
-    </div>
-
-    <div class="screen">
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="images/hero.png">
-        <img src="images/demo.webp" width="900" height="600" alt="The island showing a T20 chase: a four, a six and a wicket arrive, then the full scorecard opens">
-      </picture>
-    </div>
-
-    <section>
-      <h2>Small until you need more</h2>
-      <div class="three">
-        <figure><img src="images/moments.png" width="840" height="940" loading="lazy" alt="Score pills with four, six and wicket animations"><figcaption><b>Every big moment</b>The ring fills one arc per ball. Fours, sixes and wickets play a short animation.</figcaption></figure>
-        <figure><img src="images/light.png" width="840" height="940" loading="lazy" alt="The full card: score, runs needed, batters, bowler and runs per over"><figcaption><b>Point at it for the rest</b>Batters, bowler, this over, run rates and runs per over, in a light or dark theme.</figcaption></figure>
-        <figure><img src="images/picker.png" width="840" height="940" loading="lazy" alt="Match list grouped into live now, stumps and coming up"><figcaption><b>Pick any listed match</b>It remembers the match you follow, even after a restart.</figcaption></figure>
-      </div>
-      <p class="soft" style="margin-top:20px">Pictures show version 1 with made-up teams. Version 2 looks almost the same.</p>
-    </section>
-
-    <section id="install">
-      <h2>Install it on Windows</h2>
-      <ol class="steps">
-        <li><h3>Download and open the setup file</h3><p>You don't need an administrator password or any other software. If you have version 1, this replaces it and keeps your settings.</p></li>
-        <li><h3>If Windows warns you, choose More info, then Run anyway</h3><p>“Windows protected your PC” can appear because the file isn't signed. PCs with Smart App Control turned on may block it completely.</p></li>
-        <li><h3>Pick a match</h3><p>The island opens at the top of your screen. Press Ctrl+Alt+I to hide it or bring it back.</p></li>
-      </ol>
-    </section>
-
-    <section id="linux">
-      <h2>Install it on Linux</h2>
-      <div class="facts">
-        <div><h3>Ubuntu, Debian, Mint and similar</h3><p><a href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.deb">Download the .deb</a> and open it. Cricket Island then appears with your other apps. It needs Ubuntu 24.04, Debian 13, Mint 22 or newer.</p></div>
-        <div><h3>Fedora, Arch and others</h3><p><a href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.AppImage">Download the AppImage</a>, turn on “Executable as Program” in its properties, and open it. It needs a system from 2024 or newer.</p></div>
-      </div>
-      <p class="soft" style="margin-top:24px">For 64-bit Intel and AMD PCs. The live glass blur is only on Windows. On an older Linux, use <a href="https://github.com/ChintanBhadaraka1/cricket-island/releases/tag/v1.2.0">version 1.2.0</a>. <a href="https://github.com/ChintanBhadaraka1/cricket-island#linux">What else is different on Linux</a></p>
-    </section>
-
-    <section id="mac">
-      <h2>Install it on a Mac</h2>
-      <p class="soft" style="margin-top:14px">New, and not yet tried by a person on a real Mac. If something looks wrong, please <a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">tell us</a>.</p>
-      <ol class="steps">
-        <li><h3>Download and open the zip</h3><p>Get <b>Cricket-Island-macOS.zip</b> from the <a href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest">newest release</a> (it can arrive a little after the other files), open it and move Cricket Island to Applications. It needs an Apple processor (M1 or newer) and macOS 12 or newer.</p></li>
-        <li><h3>Allow it once</h3><p>The app isn't signed with Apple, so the first try is blocked. Then open System Settings, Privacy &amp; Security, and choose Open Anyway.</p></li>
-        <li><h3>Pick a match</h3><p>The island opens below the menu bar.</p></li>
-      </ol>
-    </section>
-
-    <section>
-      <h2>Good to know</h2>
-      <div class="facts">
-        <div><h3>How live is it?</h3><p>In one T20 international we measured, scores typically appeared 8 seconds after each ball was recorded, and 31 seconds at worst.</p></div>
-        <div><h3>Where do scores come from?</h3><p>ESPN's public feed, with SportScore as a backup. ESPN's feed isn't an official service for apps, so it could change or stop.</p></div>
-        <div><h3>What about my privacy?</h3><p>There is no account, advertising or tracking. The app contacts only the two score services, and nothing from your screen leaves your PC.</p></div>
-        <div><h3>How do I remove it?</h3><p>On Windows, open Settings, then Apps, then Installed apps. On Linux, remove the cricket-island package or delete the AppImage. On a Mac, move the app to the Bin.</p></div>
-      </div>
-    </section>
-
-    <div class="join">
-      <h2>Help make it better</h2>
-      <p class="soft">The code is open. Report a problem, suggest an idea or send a pull request; every change is reviewed before it goes in.</p>
-      <p><a href="https://github.com/ChintanBhadaraka1/cricket-island/blob/main/CONTRIBUTING.md">How to contribute</a> &nbsp; <a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">Report a problem</a></p>
-    </div>
-  </main>
-
-  <footer>
-    <p>Cricket Island is an independent project. It isn't made, approved or supported by ESPN, SportScore, the ICC or any cricket board.</p>
-    <p>Code under the <a href="https://github.com/ChintanBhadaraka1/cricket-island/blob/main/LICENSE">MIT licence</a>. Scores belong to their providers.</p>
-    <p><a href="https://slint.dev"><img src="images/slint.png" alt="Made with Slint" height="48" style="height:48px;width:auto"></a></p>
-  </footer>
+<div id="island" data-on="pill">
+  <button class="pill" type="button" aria-expanded="false" aria-controls="menu">
+    <svg id="ring" viewBox="0 0 26 26" aria-hidden="true"></svg><span>YOU</span><b id="score">0/0</b><small id="overs">0.0</small><span class="chip" id="last" hidden></span>
+  </button>
+  <div class="event" aria-hidden="true"><svg viewBox="0 0 130 92" id="scene"></svg><div><strong id="what"></strong><span id="how"></span></div></div>
+  <nav class="card" id="menu" aria-label="Page">
+    <p id="tally">Your innings: 0 for 0</p>
+    <a href="#top">Play a ball <span>on the ground</span></a>
+    <a href="#shows">What it shows <span>score and card</span></a>
+    <a href="#install">Install it <span>step by step</span></a>
+    <a href="#know">Good to know <span>privacy, sources</span></a>
+    <a href="https://github.com/ChintanBhadaraka1/cricket-island">Source code <span>GitHub</span></a>
+  </nav>
 </div>
+<p class="hush" aria-live="polite" id="news"></p>
+
+<div class="ground" id="top">
+  <div class="wrap">
+    <header><span>Cricket Island</span><a href="https://github.com/ChintanBhadaraka1/cricket-island">GitHub</a></header>
+    <main class="first">
+      <div class="say">
+        <h1>Never miss a ball again</h1>
+        <p>Pick a match, and the live score stays on top of whatever you're doing. It's a small app for your computer and your phone.</p>
+        <a class="get" id="main-get" href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe"><span>Download for Windows</span><small>Free, about 4 MB</small></a>
+        <p class="others" id="others">Also for <a href="#android">Android</a>, <a href="#mac">Mac</a> and <a href="#linux">Linux</a></p>
+      </div>
+      <div>
+        <svg id="field" viewBox="0 0 800 800" role="img" aria-label="A cricket ground from above. Tap it to play a shot; the island at the top of the page keeps the score."></svg>
+        <div class="play"><span id="hint">Tap the ground to play a shot. Mind the fielders.</span><button type="button" id="bowl">Play a ball</button></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<section class="sheet wrap" id="shows">
+  <h2>A small score that opens up when you want more</h2>
+  <div class="show">
+    <div class="art stack">
+      <img src="images/pill-dark.webp" width="564" height="156" alt="Score pill: LIO 140 for 3 after 15.2 overs, 33 off 28 needed">
+      <img src="images/four-dark.webp" width="684" height="272" loading="lazy" alt="FOUR, Arjun Mehta 60 off 34">
+      <img src="images/six-dark.webp" width="680" height="272" loading="lazy" alt="SIX, Arjun Mehta 66 off 35">
+      <img src="images/wicket-dark.webp" width="848" height="272" loading="lazy" alt="WICKET, Arjun Mehta caught for 66">
+    </div>
+    <div>
+      <h3>It tells you when something happens</h3>
+      <p>The ring fills one arc for every ball of the over. Fours, sixes, wickets, milestones and the end of an over each play a short animation. Singles don't, so it never nags.</p>
+      <h3>It stays out of the way</h3>
+      <p>Pause it, hide it with a shortcut, or move it to another corner. It doesn't take the keyboard away from what you're typing.</p>
+    </div>
+  </div>
+  <div class="show">
+    <div>
+      <h3>Point at it, or tap it on a phone</h3>
+      <p>You get both batters, the bowler, this over ball by ball, the run rates and a chart of runs per over. Move away, or tap beside it, and it's a small score again.</p>
+      <h3>It matches your system</h3>
+      <p>Dark or light, on its own or as you choose. After a restart it goes on with the same match.</p>
+    </div>
+    <div class="art"><img src="images/card-dark.webp" width="816" height="960" loading="lazy" alt="Full scorecard with batters, bowler, run rates and runs per over"></div>
+  </div>
+  <p style="margin-top:26px;color:var(--quiet)">These pictures come from the app itself, with made-up teams.</p>
+</section>
+
+<section class="sheet wrap" id="install">
+  <h2>Install it</h2>
+  <p>Choose your device. Every guide ends with the problems people run into, and the way out.</p>
+  <div class="pick" role="tablist" aria-label="Your device">
+    <button role="tab" id="t-windows" aria-controls="windows"><b>Windows</b><span>10 or 11, 64-bit</span></button>
+    <button role="tab" id="t-android" aria-controls="android"><b>Android</b><span>8 or newer</span></button>
+    <button role="tab" id="t-mac" aria-controls="mac"><b>Mac</b><span>M1 or newer</span></button>
+    <button role="tab" id="t-linux" aria-controls="linux"><b>Linux</b><span>from about 2024</span></button>
+  </div>
+
+  <div class="guide" role="tabpanel" id="windows" aria-labelledby="t-windows">
+    <div class="top"><a class="get" href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Setup.exe"><span>Download for Windows</span><small>Setup file, about 4 MB</small></a><p>No administrator password needed. An older version is replaced and your settings stay.</p></div>
+    <ol class="steps">
+      <li><div class="pic"><div class="win"><h4>Downloads</h4><div class="row here"><span>Cricket-Island-Setup.exe</span><span>Open file</span></div></div></div><h3>Open the setup file</h3><p>You find it in your browser's download list or in the Downloads folder.</p></li>
+      <li><div class="pic"><div class="win blue"><h4>Windows protected your PC</h4><p>This app might put your PC at risk. <u class="here">More info</u></p><div class="btns"><span class="b here">Run anyway</span><span class="b">Don't run</span></div></div></div><h3>If Windows warns you, choose More info, then Run anyway</h3><p>The warning shows because the file isn't signed. “Run anyway” only appears after “More info”.</p></li>
+      <li><div class="pic"><div class="desk"><img src="images/pill-dark.webp" alt=""></div></div><h3>Pick a match</h3><p>The island opens at the top of your screen. A right click on it, or on the red ball near the clock, opens the menu.</p></li>
+    </ol>
+    <div class="help"><div><h3>If something goes wrong</h3><p>Choose what you see.</p></div><div>
+      <details><summary>The browser says the file isn't commonly downloaded</summary><p>Open the browser's download list, point at the file, open its menu and choose Keep. Only do that for a file from this page.</p></details>
+      <details><summary>Smart App Control blocks it, and there is no “Run anyway”</summary><p>Smart App Control has no exception for a single app. Turning it off lowers the protection for everything on your PC, so we don't recommend that. You can use the island on your phone instead.</p></details>
+      <details><summary>The antivirus removed the file</summary><p>That happens to new apps without a signature. Check that you downloaded it here, then allow it in your antivirus. If you aren't sure, leave it and <a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">tell us</a> which antivirus it was.</p></details>
+      <details><summary>It's installed, but I don't see the island</summary><p>Press Ctrl+Alt+I, or open Cricket Island again from the Start menu. The red ball near the clock may be behind the small arrow.</p></details>
+      <details><summary>It's missing from my screenshots and screen sharing</summary><p>That comes with the blurred glass. Right-click the island and turn off Live glass blur.</p></details>
+      <details><summary>“Can't load matches yet”</summary><p>Check your internet connection. Some office networks block sports sites; try another network, or choose the other score source in the menu.</p></details>
+      <details><summary>How do I remove it?</summary><p>Open Settings, Apps, Installed apps, find Cricket Island and choose Uninstall.</p></details>
+    </div></div>
+  </div>
+
+  <div class="guide" role="tabpanel" id="android" aria-labelledby="t-android">
+    <div class="top"><a class="get" data-apk href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Android.apk"><span>Download for Android</span><small>APK, about 2 MB</small></a><p data-apk-note>It isn't in the Play Store, so Android asks you a few questions. That takes about a minute.</p></div>
+    <ol class="steps">
+      <li><div class="pic"><div class="win"><h4>Your phone isn't allowed to install unknown apps from this source</h4><div class="btns"><span class="b">Cancel</span><span class="b here">Settings</span></div><div class="row" style="margin-top:8px"><span>Allow from this source</span><span class="sw here"></span></div></div></div><h3>Open the APK and allow this source</h3><p>Tap the finished download. If Android asks, open Settings, turn the switch on, go back and tap Install.</p></li>
+      <li><div class="pic"><div class="win"><h4>Display over other apps</h4><div class="row"><span>Cricket Island</span><span class="sw here"></span></div><p>Lets the score float on top of the app you're using.</p></div></div><h3>Allow it to float</h3><p>Open Cricket Island, tap Allow and turn the switch on. Is it grey? See “Restricted setting” below.</p></li>
+      <li><div class="pic"><div class="phone"><img src="images/pill-dark.webp" alt=""></div></div><h3>Pick a match</h3><p>Tap the island for the scorecard, tap beside it to close it, and hold it for the menu.</p></li>
+    </ol>
+    <div class="help"><div><h3>If something goes wrong</h3><p>Names of settings differ a little between phones.</p></div><div>
+      <details><summary>“Restricted setting”, or the switch is grey</summary><ol><li>Tap the switch once, so Android shows the message.</li><li>Open Settings, Apps, Cricket Island.</li><li>Tap the three dots at the top right and choose “Allow restricted settings”.</li><li>Go back and turn “Display over other apps” on.</li></ol></details>
+      <details><summary>“App not installed”</summary><p>If you had a test version, uninstall it first, because it has another signature. On a very old phone, use the <a data-apk32 href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Android-32bit.apk">32-bit version</a>.</p></details>
+      <details><summary>Play Protect warns about the app</summary><p>Google doesn't know the app yet. If you downloaded it here, open More details and choose Install anyway.</p></details>
+      <details><summary>The island disappears after a while</summary><p>The phone's battery saver closed it. Open Settings, Apps, Cricket Island, Battery, and choose Unrestricted or allow background activity. On realme, Oppo, OnePlus, Vivo and Xiaomi, also turn on Auto launch.</p></details>
+      <details><summary>It isn't in the capsule at the camera</summary><p>That needs Android 16, and not every phone lets other apps in. Look in Settings, Notifications, Live Alerts or Live Updates, and turn on Cricket Island if it's listed. The floating island works without it.</p></details>
+      <details><summary>It's hidden in some apps</summary><p>Payment apps and system settings can hide floating windows. The island comes back when you leave them.</p></details>
+      <details><summary>Another app feels slow while the island is on</summary><p>Tap Pause in the island's notification and see if it gets better. Then please <a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">tell us</a> your phone's model.</p></details>
+    </div></div>
+  </div>
+
+  <div class="guide" role="tabpanel" id="mac" aria-labelledby="t-mac">
+    <div class="top"><a class="get" href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-macOS.zip"><span>Download for Mac</span><small>Zip, about 4 MB</small></a><p>For Macs with an Apple processor and macOS 12 or newer. Open the Apple menu, About This Mac, to check yours.</p></div>
+    <ol class="steps">
+      <li><div class="pic"><div class="win"><h4>Finder</h4><div class="row"><span>Downloads</span><b>Cricket Island</b></div><div class="row here"><span>Applications</span><span>Drop it here</span></div></div></div><h3>Unzip it and move it to Applications</h3><p>Double-click the zip in Downloads, then drag Cricket Island to Applications.</p></li>
+      <li><div class="pic"><div class="win"><h4>Privacy &amp; Security</h4><p>“Cricket Island” was blocked to protect your Mac.</p><div class="btns"><span class="b here">Open Anyway</span></div></div></div><h3>Open it once, then choose Open Anyway</h3><p>The first try is blocked, because the app isn't signed with Apple. Close the message, open System Settings, Privacy &amp; Security, and scroll down to Security.</p></li>
+      <li><div class="pic"><div class="desk"><img src="images/pill-dark.webp" alt=""></div></div><h3>Pick a match</h3><p>The island opens below the menu bar. Its menu is behind the red ball in the menu bar.</p></li>
+    </ol>
+    <div class="help"><div><h3>If something goes wrong</h3><p>Choose what you see.</p></div><div>
+      <details><summary>There is no “Open Anyway” button</summary><p>Try to open the app again and go straight back to that page. The button only stays for about an hour after a try.</p></details>
+      <details><summary>The Mac says the app isn't supported</summary><p>Your Mac has an Intel processor. There is no version for it yet.</p></details>
+      <details><summary>The Mac says the app is damaged</summary><p>Delete it, empty the Bin, and download it here again. If it stays, please <a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">tell us</a> your version of macOS.</p></details>
+      <details><summary>There is no icon in the Dock</summary><p>That's intended. Use the red ball in the menu bar, or press Control+Option+I to show the island.</p></details>
+      <details><summary>It's a work or school Mac</summary><p>Your administrator may have blocked apps from outside the App Store. Only they can change that.</p></details>
+      <details><summary>How do I remove it?</summary><p>Turn off “Start when I log in” in the menu, quit the app and move it to the Bin.</p></details>
+    </div></div>
+  </div>
+
+  <div class="guide" role="tabpanel" id="linux" aria-labelledby="t-linux">
+    <div class="top"><a class="get" href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.deb"><span>Download the .deb</span><small>Ubuntu, Debian, Mint, about 5 MB</small></a><p>Fedora, Arch and others: <a href="https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-Linux.AppImage">download the AppImage</a>, about 6 MB. Both are for 64-bit Intel and AMD.</p></div>
+    <ol class="steps">
+      <li><div class="pic"><div class="win"><h4>Terminal</h4><code>sudo apt install ./Cricket-Island-Linux.deb</code></div></div><h3>With the .deb</h3><p>Open the file with your software app, or run this in the folder you saved it to. It needs Ubuntu 24.04, Debian 13, Mint 22 or newer.</p></li>
+      <li><div class="pic"><div class="win"><h4>Properties</h4><div class="row"><span>Executable as Program</span><span class="sw here"></span></div></div></div><h3>Or with the AppImage</h3><p>Right-click the file, open Properties, turn this on, and open the file. In a terminal it's <code>chmod +x</code>.</p></li>
+      <li><div class="pic"><div class="desk"><img src="images/pill-dark.webp" alt=""></div></div><h3>Pick a match</h3><p>Cricket Island is with your other apps. A right click on the island opens the menu.</p></li>
+    </ol>
+    <div class="help"><div><h3>If something goes wrong</h3><p>Choose what you see.</p></div><div>
+      <details><summary>It asks for a newer libc6 or glibc</summary><p>Your system is older than 2024. Use <a href="https://github.com/ChintanBhadaraka1/cricket-island/releases/tag/v1.2.0">version 1.2.0</a>, which is larger but runs on older systems.</p></details>
+      <details><summary>I double-click the AppImage and nothing happens</summary><p>Turn on “Executable as Program” first. If it still doesn't open, start it in a terminal to read the message, and send it to us.</p></details>
+      <details><summary>There is no red ball in the top bar</summary><p>GNOME needs the <a href="https://extensions.gnome.org/extension/615/appindicator-support/">AppIndicator extension</a>, which Ubuntu already has. Without it, right-click the island.</p></details>
+      <details><summary>The shortcuts only work sometimes</summary><p>Under Wayland, another app can keep the keys to itself. Use the menu, or open Cricket Island again to bring the island back.</p></details>
+      <details><summary>“Can't open a window”</summary><p>The island needs X11 or XWayland. Most desktops have it; on a minimal system, install the package <code>xwayland</code>.</p></details>
+      <details><summary>How do I remove it?</summary><p>Run <code>sudo apt remove cricket-island</code>, or delete the AppImage.</p></details>
+    </div></div>
+  </div>
+</section>
+
+<section class="sheet wrap" id="know">
+  <h2>Good to know</h2>
+  <div class="know">
+    <div><h3>How live is it?</h3><p>In one T20 international we measured, scores typically appeared 8 seconds after each ball was recorded, and 31 seconds at worst.</p></div>
+    <div><h3>Where do scores come from?</h3><p>ESPN's public feed, with SportScore as a backup. ESPN's feed isn't an official service for apps, so it could change or stop.</p></div>
+    <div><h3>What about my privacy?</h3><p>There is no account, advertising or tracking. The app contacts only the two score services, and nothing from your screen leaves your device. This page asks GitHub which version is the newest.</p></div>
+    <div><h3>How finished is it?</h3><p>The Android version is new and was tried on few phones. The Windows version is the most used. If something looks wrong, a short report helps everyone.</p></div>
+  </div>
+</section>
+
+<footer class="end">
+  <div class="wrap">
+    <h2>Built in the open</h2>
+    <p>Report a problem, suggest an idea or send a change. Every change is reviewed before it goes in.</p>
+    <p class="links"><a href="https://github.com/ChintanBhadaraka1/cricket-island/issues/new/choose">Report a problem</a><a href="https://github.com/ChintanBhadaraka1/cricket-island/blob/main/CONTRIBUTING.md">How to contribute</a><a href="https://github.com/ChintanBhadaraka1/cricket-island/releases">All versions</a></p>
+    <small class="legal">Cricket Island is an independent project. It isn't made, approved or supported by ESPN, SportScore, the ICC or any cricket board. Code under the <a href="https://github.com/ChintanBhadaraka1/cricket-island/blob/main/LICENSE">MIT licence</a>. Scores belong to their providers.</small>
+    <small><a href="https://slint.dev" style="display:inline-block"><img src="images/slint.png" alt="Made with Slint" height="44" style="height:44px;width:auto"></a></small>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = (q, from = document) => from.querySelector(q), all = q => [...document.querySelectorAll(q)];
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  // ---- The ground, from above
+  const C = 400, ROPE = 330, field = $('#field');
+  const FIELDERS = [[258,176],[545,150],[650,345],[640,520],[500,662],[262,640],[118,470],[150,270],[470,300]];
+  let art = '';
+  for (let i = 0; i < 6; i++) art += `<circle cx="400" cy="400" r="${ROPE - i * 55}" fill="${i % 2 ? '#2f8050' : '#36905b'}"/>`;
+  art += `<circle cx="400" cy="400" r="${ROPE}" fill="none" stroke="#fff" stroke-width="6"/>
+    <ellipse cx="400" cy="400" rx="150" ry="178" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="3 13" stroke-linecap="round"/>
+    <rect x="379" y="318" width="42" height="164" rx="2" fill="#dcc48f"/>
+    <path d="M371 336h58M371 464h58M379 326h42M379 474h42" stroke="#fff" stroke-width="2.5"/>
+    <path d="M393 326h14M393 474h14" stroke="#5b3b16" stroke-width="5" stroke-dasharray="3 2.5"/><g id="shots"></g><g>`;
+  for (const [x, y] of FIELDERS) art += `<ellipse cx="${x + 5}" cy="${y + 7}" rx="10" ry="6" fill="#0c3a20" opacity=".45"/><circle cx="${x}" cy="${y}" r="9" fill="#fff"/><circle cx="${x}" cy="${y}" r="4.5" fill="#274a8c"/>`;
+  art += `</g><circle cx="392" cy="462" r="8" fill="#fff"/><circle cx="392" cy="462" r="4" fill="#d6303a"/><circle id="ball" cx="400" cy="462" r="8" fill="#d6303a" stroke="#fff" stroke-width="2" opacity="0"/>`;
+  field.innerHTML = art;
+
+  // ---- The island
+  const island = $('#island'), pill = $('.pill');
+  let runs = 0, outs = 0, balls = 0, over = [], best = 0, busy = false, timer;
+  const COLOUR = { 0:'#8d8f96', 1:'#fff', 2:'#fff', 4:'#6fe39a', 6:'#ffd45e', W:'#ff8d8a' };
+  function size(w, h, r) { island.style.setProperty('--w', w + 'px'); island.style.setProperty('--h', h + 'px'); island.style.setProperty('--r', r + 'px'); }
+  function show(view) {
+    island.dataset.on = view;
+    pill.setAttribute('aria-expanded', view === 'card');
+    if (view === 'pill') size(over.length ? 212 : 176, 40, 20);
+    if (view === 'event') size(Math.min(318, innerWidth - 24), 92, 32);
+    if (view === 'card') size(Math.min(330, innerWidth - 24), 276, 26);
+  }
+  function draw() {
+    let ring = '<circle cx="13" cy="13" r="4" fill="#ff5a55"/>';
+    for (let i = 0; i < 6; i++) ring += `<path d="M13 2.4A10.6 10.6 0 0 1 21.2 6.3" transform="rotate(${i * 60} 13 13)" fill="none" stroke="${i < over.length ? COLOUR[over[i]] : 'rgba(255,255,255,.24)'}" stroke-width="3" stroke-linecap="round"/>`;
+    $('#ring').innerHTML = ring;
+    $('#score').textContent = `${runs}/${outs}`;
+    $('#overs').textContent = `${Math.floor(balls / 6)}.${balls % 6}`;
+    const l = over.at(-1), chip = $('#last');
+    chip.hidden = l === undefined;
+    chip.textContent = l === 0 ? '•' : l ?? '';
+    chip.className = 'chip k' + l;
+    $('#tally').textContent = `Your innings: ${runs} for ${outs}` + (best > runs ? `, best ${best}` : '');
+  }
+  const move = (from, to, ms = 900) => calm ? '' : `<animateTransform attributeName="transform" type="translate" from="${from}" to="${to}" dur="${ms}ms" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .7 .3 1"/>`;
+  const SCENES = {
+    4: `<path d="M18 74H114" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/><text x="66" y="58" text-anchor="middle" font-size="50" font-weight="750" fill="#6fe39a">4</text><g transform="translate(96 66)">${move('0 66', '96 66')}<circle r="7" fill="#d6303a"/></g><path d="M110 44q8 14 0 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
+    6: `<text x="74" y="80" text-anchor="middle" font-size="50" font-weight="750" fill="#ffd45e">6</text><path id="arc" d="M26 72C34 8 80 2 112 18" fill="none" stroke="#ffd45e" stroke-width="3" stroke-linecap="round"/><circle r="7" fill="#d6303a" ${calm ? 'cx="112" cy="18"' : ''}>${calm ? '' : '<animateMotion dur="1s" fill="freeze" path="M26 72C34 8 80 2 112 18"/>'}</circle>`,
+    W: `<g stroke="#e8c98a" stroke-width="7" stroke-linecap="round"><path d="M44 78L30 38M66 78L70 30M88 78L104 40"/></g><path d="M26 82H108" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/><circle cx="50" cy="48" r="7" fill="#d6303a"/><path d="M20 72l12-5M112 66l9 8" stroke="#ff8d8a" stroke-width="6" stroke-linecap="round"/>`
+  };
+  function moment(kind, title, line) {
+    $('#scene').innerHTML = SCENES[kind];
+    $('#what').textContent = title;
+    $('#what').style.color = COLOUR[kind];
+    $('#how').textContent = line;
+    show('event');
+    clearTimeout(timer);
+    timer = setTimeout(() => show('pill'), 2600);
+  }
+
+  // ---- A shot
+  function shot(x, y) {
+    if (busy) return;
+    busy = true;
+    if (over.length === 6) { over = []; $('#shots').innerHTML = ''; }
+    let dx = x - C, dy = y - 462;
+    const far = Math.hypot(x - C, y - C), caught = FIELDERS.find(([a, b]) => Math.hypot(x - a, y - b) < 30);
+    const kind = caught ? 'W' : far > ROPE ? 6 : far > 232 ? 4 : far > 120 ? 2 : far > 48 ? 1 : 0;
+    if (caught) [x, y] = caught;
+    if (kind === 4) { // it runs on to the rope
+      const l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, b = ux * 0 + uy * 62, t = -b + Math.sqrt(b * b - (62 * 62 - ROPE * ROPE));
+      [x, y] = [C + ux * t, 462 + uy * t];
+    }
+    [dx, dy] = [x - C, y - 462];
+    const high = kind === 6 || kind === 'W', bend = high ? Math.min(150, 40 + Math.hypot(dx, dy) * .3) : 0;
+    const d = `M400 462Q${C + dx / 2} ${462 + dy / 2 - bend} ${x} ${y}`;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('class', 'shot'); line.setAttribute('d', d); line.setAttribute('stroke', kind === 0 ? 'none' : COLOUR[kind]);
+    $('#shots').append(line);
+    const long = line.getTotalLength(), ball = $('#ball'), ms = calm ? 0 : 420 + long * 1.1, start = performance.now();
+    line.style.strokeDasharray = long; ball.setAttribute('opacity', 1);
+    const step = now => {
+      const t = ms ? Math.min(1, (now - start) / ms) : 1, e = high ? t : 1 - (1 - t) ** 2, p = line.getPointAtLength(long * e);
+      line.style.strokeDashoffset = long * (1 - e);
+      ball.setAttribute('cx', p.x); ball.setAttribute('cy', p.y); ball.setAttribute('r', high ? 8 + Math.sin(Math.PI * t) * 7 : 8);
+      t < 1 ? requestAnimationFrame(step) : land(kind);
+    };
+    requestAnimationFrame(step);
+  }
+  function land(kind) {
+    balls++; over.push(kind);
+    if (kind === 'W') outs++; else runs += kind;
+    draw();
+    const at = `YOU ${runs}/${outs}`;
+    if (kind === 4) moment(4, 'FOUR!', at); else if (kind === 6) moment(6, 'SIX!', at); else if (kind === 'W') moment('W', 'WICKET!', `Caught. ${at}`); else if (island.dataset.on !== 'card') show('pill');
+    $('#news').textContent = (kind === 'W' ? 'Wicket, caught.' : kind ? `${kind} run${kind > 1 ? 's' : ''}.` : 'No run.') + ` ${runs} for ${outs}.`;
+    if (over.length === 6) $('#hint').textContent = `End of the over: ${over.reduce((a, k) => a + (k === 'W' ? 0 : k), 0)} runs from it.`;
+    else if (balls > 1) $('#hint').textContent = kind === 'W' ? 'Straight to a fielder. Find a gap.' : 'Outside the rope is a six.';
+    if (outs === 10) {
+      best = Math.max(best, runs);
+      $('#hint').textContent = `All out for ${runs}. A new innings starts now.`;
+      setTimeout(() => { runs = outs = balls = 0; over = []; $('#shots').innerHTML = ''; draw(); }, 2700);
+    }
+    setTimeout(() => { $('#ball').setAttribute('opacity', 0); busy = false; }, calm ? 0 : 380);
+  }
+  field.addEventListener('click', e => {
+    const m = field.getScreenCTM().inverse(), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    shot(Math.max(-40, Math.min(840, p.x)), Math.max(60, Math.min(840, p.y)));
+  });
+  $('#bowl').addEventListener('click', () => {
+    const a = Math.random() * 7, r = [30, 90, 90, 180, 180, 280, 280, 370][Math.random() * 8 | 0];
+    shot(C + Math.cos(a) * r, C + Math.sin(a) * r);
+  });
+
+  pill.addEventListener('click', e => { e.stopPropagation(); clearTimeout(timer); show('card'); $('.card a').focus({ preventScroll: true }); });
+  document.addEventListener('click', e => { if (island.dataset.on === 'card' && (!island.contains(e.target) || e.target.closest('.card a'))) show('pill'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && island.dataset.on === 'card') { show('pill'); pill.focus(); } });
+  draw(); show('pill');
+  if (!calm) setTimeout(() => { if (!balls && scrollY < 200) shot(640, 215); }, 1400);
+
+  // ---- The guides
+  const tabs = all('.pick button'), names = tabs.map(t => t.getAttribute('aria-controls'));
+  function choose(name, focus) {
+    tabs.forEach((t, i) => {
+      const on = names[i] === name;
+      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('#' + names[i]).hidden = !on;
+      if (on && focus) t.focus();
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => { choose(names[i]); history.replaceState(null, '', '#' + names[i]); });
+    t.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by) choose(names[(i + by + names.length) % names.length], true); });
+  });
+  const fromLink = () => { const n = location.hash.slice(1); if (names.includes(n)) { choose(n); $('#install').scrollIntoView(); } };
+  addEventListener('hashchange', fromLink);
+
+  // ---- The visitor's own system first
+  const ua = navigator.userAgent, own = /Android/.test(ua) ? 'android' : /Mac/.test(ua) && !/iPhone|iPad/.test(ua) && navigator.maxTouchPoints < 2 ? 'mac' : /Linux|X11/.test(ua) ? 'linux' : 'windows';
+  const LABEL = { windows: 'Windows', android: 'Android', mac: 'Mac', linux: 'Linux' };
+  choose(own);
+  function offer() {
+    const from = $(`#${own} .get`), big = $('#main-get');
+    big.innerHTML = from.innerHTML; big.href = from.href;
+    if (own === 'linux') { big.firstElementChild.textContent = 'Get it for Linux'; big.lastElementChild.textContent = 'Free, as a .deb or an AppImage'; big.href = '#linux'; }
+    $('#others').innerHTML = 'Also for ' + names.filter(n => n !== own).map(n => `<a href="#${n}">${LABEL[n]}</a>`).join(', ').replace(/, (?=[^,]*$)/, ' and ');
+  }
+  offer();
+  fromLink();
+
+  // ---- Which files the newest release really has
+  fetch('https://api.github.com/repos/ChintanBhadaraka1/cricket-island/releases/latest').then(r => r.ok ? r.json() : null).then(r => {
+    if (!r || !r.assets) return;
+    const has = new Map(r.assets.map(a => [a.name, a.size]));
+    if (!has.has('Cricket-Island-Android.apk')) {
+      const a = $('[data-apk]');
+      a.href = 'https://github.com/ChintanBhadaraka1/cricket-island/releases'; a.firstElementChild.textContent = 'Coming to Android very soon'; a.lastElementChild.textContent = 'See all versions on GitHub';
+      $('[data-apk-note]').textContent = 'The app is finished and the download is being published. Look in again in a few hours; the guide below is ready.';
+      offer();
+    }
+    all('.guide .get').forEach(a => { const n = has.get(a.href.split('/').pop()), s = a.lastElementChild; if (n) s.textContent = s.textContent.replace(/about \d+ MB/, (n / 1048576).toFixed(1) + ' MB') + `, version ${r.tag_name.slice(1)}`; });
+    offer();
+  }).catch(() => {});
+})();
+</script>
 </body>
 </html>

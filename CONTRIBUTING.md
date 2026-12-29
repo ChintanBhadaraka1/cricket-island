@@ -31,6 +31,7 @@ The app is in `rust/`. You need [Rust](https://rustup.rs) 1.95 or newer; on Linu
 | Folder | What is in it |
 |---|---|
 | `rust/` | The app since version 2. [Its README](rust/README.md) says what each file does |
+| `android/` | What Android needs around the same Rust code. [Its README](android/README.md) says more |
 | `docs/` | The website and pictures |
 | `build/icons/` | App icons |
 | `src/`, `test/`, `build/`, `launcher/`, `package.json` | Version 1, made with Electron. It is kept for reference and gets no new features |
@@ -51,7 +52,9 @@ Please don't open a public issue. Use **Security > Report a vulnerability** on G
 
 ## Releases (maintainer)
 
-1. In a pull request, raise the version in `rust/Cargo.toml`, run `cargo check` in `rust/` so that `Cargo.lock` follows, then merge it.
+1. In a pull request, raise the version in `rust/Cargo.toml` and `android/rust/Cargo.toml`, run `cargo check` in `rust/` and `cargo update --workspace` in `android/rust/` so that both `Cargo.lock` files follow, then merge it.
 2. On GitHub, open **Actions > Release**, choose **Run workflow** and run it on `main`.
 
-GitHub then runs the tests, builds the files for Windows, Linux and macOS, tries them on clean machines, and publishes the release with its tag. If GitHub had no free Mac, choose **Re-run failed jobs** later; that adds the file for Macs.
+GitHub then runs the tests, builds the files for Windows, Android, Linux and macOS, tries them on clean machines, and publishes the release with its tag. If GitHub had no free Mac, choose **Re-run failed jobs** later; that adds the file for Macs.
+
+The Android app is signed with the secret `ANDROID_KEY` (**Settings > Secrets and variables > Actions**): the password, a colon, and the PKCS12 file as base64. Keep a copy somewhere safe. Android only installs an update that has the same key.

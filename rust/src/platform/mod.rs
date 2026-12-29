@@ -3,16 +3,22 @@
 //! The window is a small shell of our own around Slint's software renderer (`desktop.rs`). It moves, resizes and paints
 //! in one step, so the island never jumps while it grows, and it lets clicks through outside the island.
 
+#[cfg(not(phone))]
 pub mod headless;
+#[cfg(not(phone))]
 pub mod single;
 
 mod desktop;
 pub use desktop::{Bgra, Desktop};
 
-#[cfg(target_os = "linux")]
+// `phone` is set by android/rust, also when that is tried on a computer.
+#[cfg(all(target_os = "linux", not(phone)))]
 #[path = "linux_bus.rs"]
 mod bus;
-#[cfg(target_os = "linux")]
+#[cfg(phone)]
+#[path = "android.rs"]
+mod system;
+#[cfg(all(target_os = "linux", not(phone)))]
 #[path = "linux.rs"]
 mod system;
 #[cfg(target_os = "macos")]
@@ -22,6 +28,8 @@ mod system;
 #[path = "windows.rs"]
 mod system;
 
+#[cfg(phone)]
+pub use system::fetch;
 pub use system::{accent, config_folder, dark, open_page, reduced_motion, set_starts_at_login, starts_at_login};
 
 /// Something that happened outside the island.
