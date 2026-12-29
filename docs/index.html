@@ -41,7 +41,8 @@ p { max-width:60ch; text-wrap:pretty; }
 .pill svg { width:25px; height:25px; flex:none; }
 .pill b { font-size:17px; font-weight:680; font-variant-numeric:tabular-nums; }
 .pill small { font-size:13px; opacity:.76; font-weight:540; font-variant-numeric:tabular-nums; }
-.chip { min-width:25px; height:25px; border-radius:13px; display:grid; place-items:center; font-size:13px; font-weight:700; background:rgba(255,255,255,.17); }
+.chip[hidden] { display:none; }
+.chip:not([hidden]) { min-width:25px; height:25px; border-radius:13px; display:grid; place-items:center; font-size:13px; font-weight:700; background:rgba(255,255,255,.17); }
 .chip.k4 { background:#6fe39a; color:#0b2b18; } .chip.k6 { background:#ffd45e; color:#2b1d00; } .chip.kW { background:#ff8d8a; color:#3a0506; }
 .event { display:grid; grid-template-columns:130px 1fr; align-items:center; }
 .event svg { width:130px; height:92px; }
