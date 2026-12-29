@@ -66,7 +66,7 @@ Some things differ on Linux:
 
 For Macs with an Apple processor (M1 or newer) and macOS 12 or newer. Nobody has tried it on a real Mac by hand yet.
 
-1. [Download the zip](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest/download/Cricket-Island-macOS.zip), open it and move **Cricket Island** to Applications.
+1. Get **Cricket-Island-macOS.zip** from the [newest release](https://github.com/ChintanBhadaraka1/cricket-island/releases/latest) (it can arrive a little after the other files), open it and move **Cricket Island** to Applications.
 2. Open it. macOS blocks it the first time, because it isn't signed with Apple. Then choose **Open Anyway** in **System Settings > Privacy & Security**.
 
 The shortcuts are `Control+Option+P` and `Control+Option+I`. To remove it, move the app to the Bin.

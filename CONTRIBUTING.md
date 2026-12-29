@@ -52,13 +52,6 @@ Please don't open a public issue. Use **Security > Report a vulnerability** on G
 ## Releases (maintainer)
 
 1. In a pull request, raise the version in `rust/Cargo.toml`, run `cargo check` in `rust/` so that `Cargo.lock` follows, then merge it.
-2. Tag the merged commit and push the tag:
+2. On GitHub, open **Actions > Release**, choose **Run workflow** and run it on `main`.
 
-   ```
-   git switch main
-   git pull
-   git tag v2.0.1
-   git push origin v2.0.1
-   ```
-
-GitHub then runs the tests, builds the files for Windows, Linux and macOS, tries them on clean machines, and publishes the release.
+GitHub then runs the tests, builds the files for Windows, Linux and macOS, tries them on clean machines, and publishes the release with its tag. If GitHub had no free Mac, run the job **app (macos)** again later; that adds the file for Macs.

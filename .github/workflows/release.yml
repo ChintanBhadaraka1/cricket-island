@@ -1,6 +1,8 @@
 name: Release
-# Push a tag such as v2.0.0 to publish that version
+# Publishes the version in rust/Cargo.toml. Start it with "Run workflow" on the Actions page (branch main), or push a tag
+# such as v2.0.0.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 permissions:
@@ -9,18 +11,28 @@ jobs:
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Check that the tag matches the version in rust/Cargo.toml
+      - name: Check the version # `gh` finds the repository in the clone
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)
-          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "The tag is $GITHUB_REF_NAME but rust/Cargo.toml says $v"; exit 1; }
+          tag=v$(sed -n 's/^version = "\(.*\)"/\1/p' rust/Cargo.toml | head -1)
+          case "$GITHUB_REF" in
+            refs/heads/main | "refs/tags/$tag") ;;
+            *) echo "::error::Run this on main or on the tag $tag, not on $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::error::$tag is already published. Raise the version in rust/Cargo.toml first"; exit 1; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
   app:
     needs: version
     uses: ./.github/workflows/rust.yml
   publish:
-    needs: app
+    needs: [version, app]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -28,6 +40,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: files, pattern: 'cricket-island-*', merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" files/Cricket-Island-Setup.exe files/Cricket-Island-Linux.deb files/Cricket-Island-Linux.AppImage files/Cricket-Island-Linux.tar.gz files/Cricket-Island-macOS.zip --repo "$GITHUB_REPOSITORY" --title "Cricket Island $GITHUB_REF_NAME" --generate-notes --verify-tag
+      # Run again after a later Mac build, this adds the missing file to the same release.
+      - run: |
+          cd files
+          files=(Cricket-Island-Setup.exe Cricket-Island-Linux.deb Cricket-Island-Linux.AppImage Cricket-Island-Linux.tar.gz)
+          if [ -f Cricket-Island-macOS.zip ]; then files+=(Cricket-Island-macOS.zip); else echo '::warning::No file for Macs yet: GitHub had no free Mac. Run the job "app (macos)" again to add it'; fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --title "Cricket Island $TAG" --target "$GITHUB_SHA" --generate-notes --latest
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}

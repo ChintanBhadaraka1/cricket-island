@@ -105,8 +105,9 @@ jobs:
   macos:
     name: app (macos)
     runs-on: macos-latest
-    # GitHub often has no free Mac for a while; that says nothing about Windows and Linux. A release needs all three.
-    continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    # GitHub often has no free Mac for a while; that says nothing about Windows and Linux. It can be
+    # run again later, and in a release that adds the file for Macs.
+    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
