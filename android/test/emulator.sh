@@ -11,7 +11,7 @@ fail() {
 check() { local what=$1; shift; if "$@"; then echo "ok: $what"; else fail "$what"; fi; }
 until_ok() { for _ in $(seq 40); do "$@" && return 0; sleep 0.5; done; return 1; }
 # "left top right bottom" of the floating window
-frame() { adb shell dumpsys window windows | awk '/Window #.*Cricket Island/{on=1} on && /frame=/{print; exit}' | sed -E 's/.* frame=\[([0-9-]+),([0-9-]+)\]\[([0-9-]+),([0-9-]+)\].*/\1 \2 \3 \4/'; }
+frame() { adb shell dumpsys window windows | awk '/Window #.*Cricket Island/{on=1} on && /[ m][Ff]rame=\[/{print; exit}' | sed -E 's/.*[ m][Ff]rame=\[([0-9-]+),([0-9-]+)\]\[([0-9-]+),([0-9-]+)\].*/\1 \2 \3 \4/'; }
 tall() { read -r _ t _ b <<< "$(frame)"; [ -n "${b:-}" ] && [ $((b - t)) -ge "$1" ] && [ $((b - t)) -le "$2" ]; }
 picture() { adb exec-out screencap -p > "$out/$1.png"; }
 mid() { read -r l t r b <<< "$(frame)"; echo "$(((l + r) / 2)) $(((t + b) / 2))"; }
@@ -42,11 +42,29 @@ adb shell input tap $((${s%x*} / 2)) $((${s#*x} * 8 / 10))
 check "a tap beside it closes the card" until_ok tall $((d * 30 / 160)) $((d * 110 / 160))
 pid=$(adb shell pidof $app:island | tr -d '\r')
 say "RAM of the island: $(adb shell dumpsys meminfo $pid | awk '/TOTAL PSS:/{printf "%.0f MB", $3 / 1024}' | head -1)"
+# The island must not slow other apps down: how smoothly do the settings scroll, without and with it?
+frames() { adb shell dumpsys gfxinfo $app:island | awk -F': ' '/Total frames rendered/{print $2; exit}' | tr -d '\r'; }
+scroll() {
+  adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3
+  adb shell dumpsys gfxinfo com.android.settings reset >/dev/null
+  for _ in 1 2 3 4 5 6; do adb shell input swipe 500 1500 500 500 250; adb shell input swipe 500 600 500 1500 250; done
+  adb shell dumpsys gfxinfo com.android.settings | tr -d '\r' | awk -F': ' '/Total frames|^Janky frames:|50th|90th/{printf "%s=%s ", $1, $2}'
+}
+say "Scrolling with moments playing: $(scroll)"
+adb shell input tap $(mid); sleep 1
+read -r l t r b <<< "$(frame)"
+adb shell input tap $((l + (r - l) * 41 / 100)) $((b - (b - t) * 13 / 100)); sleep 1 # Pause on the card
+adb shell input tap $((${s%x*} / 2)) $((${s#*x} * 8 / 10)); sleep 2
+a=$(frames); quiet=$(scroll); b=$(frames)
+say "Scrolling with a quiet island: $quiet; the island painted $((b - a)) frames"
+check "a quiet island paints nothing while another app scrolls" [ $((b - a)) -le 3 ]
+picture settings
+adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell settings put system user_rotation 1; adb shell settings put system accelerometer_rotation 0; sleep 3; picture turned
 check "it survives turning the phone" until_ok tall $((d * 20 / 160)) $((d * 110 / 160))
 adb shell settings put system user_rotation 0; sleep 2
 adb shell am start-foreground-service -n $app/.IslandService >/dev/null 2>&1
-adb shell input keyevent KEYCODE_SLEEP; sleep 2
+adb shell input keyevent KEYCODE_SLEEP; sleep 6
 a=$(adb shell cat /proc/$pid/stat | awk '{print $14 + $15}'); sleep 10; b=$(adb shell cat /proc/$pid/stat | awk '{print $14 + $15}')
 say "CPU with the screen off: $((b - a)) ticks of 10 ms in 10 seconds"
 check "it rests while the screen is off" [ $((b - a)) -lt 5 ]

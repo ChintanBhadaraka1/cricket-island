@@ -71,7 +71,7 @@ jobs:
         if: always()
         run: |
           sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
-          for name in pill card turned; do
+          for name in pill card settings; do
             [ -f pictures/$name.png ] || continue
             convert pictures/$name.png -gravity north -crop 100%x55%+0+0 +repage -resize 360x -quality 40 small.webp
             base64 -w4000 small.webp | head -3 | awk -v n="${{ matrix.api }}-$name" '{print "::notice title=picture " n " " NR "::" $0}'

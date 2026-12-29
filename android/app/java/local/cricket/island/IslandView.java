@@ -3,10 +3,15 @@ package local.cricket.island;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.Build;
+import android.os.SystemClock;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import java.nio.ByteBuffer;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 /** Shows the frames that Rust painted, and passes touches on. */
 final class IslandView extends View {
@@ -23,10 +28,20 @@ final class IslandView extends View {
     private int frameX, frameY;
     private int windowX, windowY;
 
+    /** For this long after a touch in another app, the island paints less often, so that app has the phone to itself. */
+    private static final long BUSY = 1500;
+    private volatile long touchedElsewhere = -BUSY;
+    /** The pill needs no touches from elsewhere. Only a larger view has to know when to close. */
+    volatile boolean large;
+    private final Semaphore turn = new Semaphore(0);
+    private final Choreographer.FrameCallback screenIsReady = t -> turn.release();
+
     IslandView(Context c) {
         super(c);
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         setContentDescription(c.getString(R.string.app));
+        // The app below decides how fast the screen refreshes, never the island.
+        if (Build.VERSION.SDK_INT >= 35) setRequestedFrameRate(REQUESTED_FRAME_RATE_CATEGORY_NO_PREFERENCE);
     }
 
     /** Called on the island's thread. */
@@ -40,6 +55,23 @@ final class IslandView extends View {
         shown = b;
         frameX = x;
         frameY = y;
+    }
+
+    /** Called on the main thread: shows the newest frame with the screen's next refresh. */
+    void refresh() {
+        postInvalidateOnAnimation();
+        Choreographer.getInstance().postFrameCallback(screenIsReady);
+    }
+
+    /** Called on the island's thread after every frame: waits until the screen has taken it, so frames never pile up. */
+    void waitForScreen() {
+        try {
+            turn.tryAcquire(100, TimeUnit.MILLISECONDS);
+            turn.drainPermits();
+            if (!large && SystemClock.uptimeMillis() - touchedElsewhere < BUSY) Thread.sleep(25);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     void at(int x, int y) {
@@ -59,7 +91,8 @@ final class IslandView extends View {
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_OUTSIDE:
-                Core.touch(Core.OUTSIDE, 0, 0);
+                touchedElsewhere = SystemClock.uptimeMillis();
+                if (large) Core.touch(Core.OUTSIDE, 0, 0);
                 break;
             case MotionEvent.ACTION_DOWN:
                 held = false;

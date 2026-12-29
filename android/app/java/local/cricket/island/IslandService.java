@@ -43,6 +43,8 @@ public final class IslandService extends Service implements Core.Phone {
     private WindowManager.LayoutParams place;
     private IslandView view;
     private Thread island;
+    /** Higher than the pill and the moments, lower than the card, the list and the menu */
+    private int pillHeight;
     /** The score alone, for the capsule around the camera; empty while no match is followed. */
     private String score = "";
     private String text = "", pause = "", hide = "";
@@ -112,7 +114,9 @@ public final class IslandService extends Service implements Core.Phone {
         f.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(power, f);
         String folder = getFilesDir().getPath();
+        pillHeight = Math.round(130 * getResources().getDisplayMetrics().density);
         island = new Thread(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT + 2); // other apps go first
             if (!Core.run(folder, demo)) Log.e(TAG, "The island could not start");
             main.post(this::stopSelf);
         }, "island");
@@ -153,6 +157,8 @@ public final class IslandService extends Service implements Core.Phone {
     @Override
     public void frame(ByteBuffer pixels, int x, int y, int width, int height) {
         view.keep(pixels, x, y, width, height);
+        view.large = height > pillHeight;
+        if (view.getVisibility() != View.VISIBLE) return;
         main.post(() -> {
             if (view.getParent() == null) return;
             if (place.x != x || place.y != y || place.width != width || place.height != height) {
@@ -163,13 +169,17 @@ public final class IslandService extends Service implements Core.Phone {
                 view.at(x, y);
                 windows.updateViewLayout(view, place);
             }
-            view.invalidate();
+            view.refresh();
         });
+        view.waitForScreen();
     }
 
     @Override
     public void visible(boolean on) {
-        main.post(() -> view.setVisibility(on ? View.VISIBLE : View.GONE));
+        main.post(() -> {
+            view.setVisibility(on ? View.VISIBLE : View.GONE);
+            if (on) view.refresh();
+        });
     }
 
     @Override
